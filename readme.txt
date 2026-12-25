@@ -1,0 +1,19 @@
+=== Performant Post Expiry ===
+Tags: post expiration, unpublish, expire, schedule, woocommerce
+Requires at least: 6.8
+Tested up to: 7.2
+Requires PHP: 8.0
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Set a date on a post, page or product and it goes back to draft or private on that date. Never deletes, and undo is one click.
+
+== Description ==
+
+Performant Post Expiry is in development and not yet released.
+
+== Changelog ==
+
+= 0.1.0 =
+* In development.
