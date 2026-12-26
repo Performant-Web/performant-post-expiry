@@ -15,10 +15,20 @@ use WP_UnitTestCase;
  */
 class PostTypesTest extends WP_UnitTestCase {
 
+	/**
+	 * Whether this test registered a stand-in 'product' type, so tear_down removes only that one.
+	 *
+	 * @var bool
+	 */
+	private $registered_stub_product = false;
+
 	public function tear_down() {
 		delete_option( 'perfexpiry_post_types' );
 		unregister_post_type( 'perfexpiry_book' );
 		unregister_post_type( 'perfexpiry_hidden' );
+		if ( $this->registered_stub_product ) {
+			unregister_post_type( 'product' );
+		}
 		parent::tear_down();
 	}
 
@@ -28,6 +38,35 @@ class PostTypesTest extends WP_UnitTestCase {
 		$expected = class_exists( 'WooCommerce' ) ? array( 'page', 'post', 'product' ) : array( 'page', 'post' );
 
 		$this->assertEqualsCanonicalizing( $expected, PostTypes::offered() );
+	}
+
+	public function test_with_no_stored_option_product_is_offered_when_a_public_product_type_is_registered() {
+		if ( post_type_exists( 'product' ) ) {
+			$this->markTestSkipped( 'WooCommerce already registers product; this stands in for it only when it is absent.' );
+		}
+		register_post_type(
+			'product',
+			array(
+				'public' => true,
+				'label'  => 'Products',
+			)
+		);
+		$this->registered_stub_product = true;
+		delete_option( 'perfexpiry_post_types' );
+
+		$this->assertEqualsCanonicalizing( array( 'page', 'post', 'product' ), PostTypes::offered() );
+	}
+
+	public function test_save_turns_autoload_off_when_the_option_already_exists() {
+		add_option( 'perfexpiry_post_types', array( 'post' ), '', true );
+
+		PostTypes::save( array( 'page' ) );
+
+		$this->assertSame( array( 'page' ), get_option( 'perfexpiry_post_types' ) );
+
+		global $wpdb;
+		$autoload = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", 'perfexpiry_post_types' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$this->assertContains( $autoload, array( 'off', 'no' ) );
 	}
 
 	public function test_reading_the_offered_types_does_not_write_the_option() {

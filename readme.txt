@@ -15,6 +15,12 @@ Performant Post Expiry is in development and not yet released.
 
 Tools → Post Expiry has a Waiting tab: what is set to expire, what is overdue, Run overdue now and Cancel.
 
+== Frequently Asked Questions ==
+
+= Hooks =
+
+Filter `perfexpiry_post_types` changes the post types offered (the default is posts, pages and products); the result is always limited to public types, never attachments.
+
 == Changelog ==
 
 = 0.1.0 =
