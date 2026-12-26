@@ -97,6 +97,46 @@ final class History {
 	}
 
 	/**
+	 * The rows one user set the date for, oldest first, for the privacy exporter (SPEC §13).
+	 *
+	 * @param int $user_id User id; 0 matches nothing.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function by_setter( int $user_id ): array {
+		if ( $user_id < 1 ) {
+			return array();
+		}
+		$rows = array_filter( self::read()['rows'], static fn( $row ) => (int) $row['set_by'] === $user_id );
+
+		return array_reverse( array_values( $rows ) );
+	}
+
+	/**
+	 * Sets set_by to 0 on one user's rows, for the privacy eraser. Returns how many rows changed.
+	 *
+	 * @param int $user_id User id; 0 changes nothing.
+	 */
+	public static function forget_setter( int $user_id ): int {
+		if ( $user_id < 1 ) {
+			return 0;
+		}
+
+		$data    = self::read();
+		$changed = 0;
+		foreach ( $data['rows'] as $index => $row ) {
+			if ( (int) $row['set_by'] === $user_id ) {
+				$data['rows'][ $index ]['set_by'] = 0;
+				++$changed;
+			}
+		}
+		if ( $changed > 0 ) {
+			self::write( $data );
+		}
+
+		return $changed;
+	}
+
+	/**
 	 * The stored data, read fresh: a cached copy could be stale after another request wrote it.
 	 *
 	 * @return array{next_id: int, rows: array<int, array<string, mixed>>}

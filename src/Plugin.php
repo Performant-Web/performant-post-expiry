@@ -40,6 +40,7 @@ final class Plugin {
 		Rest\Routes::init();
 		Admin\ExpiryScreen::init();
 		Admin\Diagnostics::init();
+		Privacy\Handlers::init();
 
 		/**
 		 * Fires once the plugin has booted.
