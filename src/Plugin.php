@@ -28,6 +28,8 @@ final class Plugin {
 		}
 		self::$booted = true;
 
+		Expiry\MetaFields::init();
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
