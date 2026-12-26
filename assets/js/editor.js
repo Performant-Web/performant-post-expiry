@@ -303,5 +303,14 @@
 		);
 	}
 
+	if ( config.republished ) {
+		wp.data
+			.dispatch( 'core/notices' )
+			.createWarningNotice( config.republished, {
+				id: 'perfexpiry-republished',
+				isDismissible: true,
+			} );
+	}
+
 	registerPlugin( 'perfexpiry', { render: Panel } );
 } )();

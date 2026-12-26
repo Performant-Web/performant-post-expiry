@@ -10,6 +10,7 @@ namespace Performant\PostExpiry\Editor;
 use Performant\PostExpiry\Expiry\PostTypes;
 use Performant\PostExpiry\Expiry\SpecialPages;
 use Performant\PostExpiry\Expiry\Validator;
+use Performant\PostExpiry\Run\Expirer;
 
 /**
  * Enqueues assets/js/editor.js on the edit screen of an offered type. The meta already travels in the post's REST
@@ -68,6 +69,7 @@ final class BlockPanel {
 			'notice'        => null === $role ? '' : SpecialPages::notice( $role ),
 			'confirmLabel'  => null === $role ? '' : SpecialPages::confirm_label( $role ),
 			'productText'   => '',
+			'republished'   => Expirer::republished_notice( $post ),
 		);
 		if ( 'product' === $post->post_type ) {
 			$data['productText'] = __( "Draft: the product page returns 'not found' and search engines drop it. Private: hidden from the shop, kept for logged-in staff.", 'performant-post-expiry' );
