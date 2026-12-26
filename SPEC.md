@@ -187,7 +187,7 @@ How these were chosen: the words the research file found people type ("post expi
 | 12 | `Undo\Restorer` | Checks the current status and restores the previous one | History |
 | 13 | `Editor\BlockPanel` | Block editor document panel (`@wordpress/components`) reading and writing the meta | MetaFields |
 | 14 | `Editor\ClassicMetaBox` | The same field for the classic editor and post types without the block editor, with a nonce | Validator |
-| 15 | `Admin\ExpiryScreen` (with `Admin\WaitingTable`, the Waiting list as a native table) | Tools → Post Expiry: Waiting and History tabs, run now, cron note, post types, keep data | C3, Rest |
+| 15 | `Admin\ExpiryScreen` (with `Admin\WaitingTable`, the Waiting list as a native table, and `Admin\HistoryTable`, the History tab with Undo) | Tools → Post Expiry: Waiting and History tabs, run now, cron note, post types, keep data | C3, Rest |
 | 16 | `Rest\Routes` (with `Rest\WaitingQuery`, the Waiting list query: one page of ids and one count, posts and meta primed in bulk) | List, cancel, run now, undo, settings | C4, all services |
 | 17 | `Lifecycle\Uninstaller` | Registers meta keys, options and the event with C12 | C12 |
 
