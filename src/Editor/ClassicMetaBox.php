@@ -176,6 +176,7 @@ final class ClassicMetaBox {
 			'date' => '',
 			'time' => '',
 		);
+		$kept    = '' === $action ? Validator::default_action( $post->post_type ) : $action; // The stored action, before a typed one overrides it.
 		$error   = self::query_code();
 		$role    = SpecialPages::role_of( $id );
 		$on      = $stored > 0;
@@ -187,14 +188,17 @@ final class ClassicMetaBox {
 				'date' => self::query_value( 'perfexpiry_date', '/^\d{4}-\d{2}-\d{2}$/' ),
 				'time' => self::query_value( 'perfexpiry_time', '/^\d{2}:\d{2}$/' ),
 			);
-			$action = self::query_value( 'perfexpiry_action', '/^(draft|private)$/' );
-			$stored = 0;
+			$typed  = self::query_value( 'perfexpiry_action', '/^(draft|private)$/' );
+			$action = '' === $typed ? $action : $typed;
 		}
 		$action = '' === $action ? Validator::default_action( $post->post_type ) : $action;
 
 		wp_nonce_field( self::NONCE, self::NONCE );
 		if ( '' !== $error ) {
-			echo '<p class="notice notice-error inline">' . esc_html( self::message( $error, $role ) ) . '</p>';
+			$text = self::message( $error, $role );
+			if ( '' !== $text ) {
+				echo '<p class="notice notice-error inline">' . esc_html( $text ) . '</p>';
+			}
 		}
 		echo '<p><label><input type="checkbox" name="perfexpiry_on" value="1"' . checked( $on, true, false ) . '> ' . esc_html__( 'Unpublish on a date', 'performant-post-expiry' ) . '</label></p>';
 		echo '<p><label>' . esc_html__( 'Date', 'performant-post-expiry' ) . '<br><input type="date" name="perfexpiry_date" value="' . esc_attr( $local['date'] ) . '"></label></p>';
@@ -209,7 +213,7 @@ final class ClassicMetaBox {
 			echo '<p><label><input type="checkbox" name="perfexpiry_confirm" value="1"' . checked( $confirm, true, false ) . '> ' . esc_html( SpecialPages::confirm_label( $role ) ) . '</label></p>';
 		}
 		if ( $stored > 0 ) {
-			$line = 'private' === $action
+			$line = 'private' === $kept
 				/* translators: %s: date and time with the UTC offset. */
 				? __( 'Goes to private on %s', 'performant-post-expiry' )
 				/* translators: %s: date and time with the UTC offset. */

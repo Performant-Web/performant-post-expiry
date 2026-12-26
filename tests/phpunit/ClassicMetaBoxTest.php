@@ -50,7 +50,7 @@ class ClassicMetaBoxTest extends WP_UnitTestCase {
 	private function future_fields( array $extra = array() ): array {
 		return $extra + array(
 			'perfexpiry_on'     => '1',
-			'perfexpiry_date'   => gmdate( 'Y-m-d', time() + 10 * DAY_IN_SECONDS ),
+			'perfexpiry_date'   => '2037-06-15',
 			'perfexpiry_time'   => '09:00',
 			'perfexpiry_action' => 'draft',
 		);
@@ -156,5 +156,79 @@ class ClassicMetaBoxTest extends WP_UnitTestCase {
 		update_option( 'perfexpiry_post_types', array( 'post' ) );
 		ClassicMetaBox::add( 'post', get_post( $id ) );
 		$this->assertArrayHasKey( 'perfexpiry', $wp_meta_boxes['post']['side']['default'] );
+	}
+
+	private function refused_box( int $id, string $location ): string {
+		parse_str( (string) wp_parse_url( $location, PHP_URL_QUERY ), $_GET );
+		return $this->render( $id );
+	}
+
+	public function test_a_refusal_keeps_showing_the_stored_expiry() {
+		$this->as_role( 'editor' );
+		$id = self::factory()->post->create();
+		$this->save( $id, $this->future_fields() );
+		$stored = (int) get_post_meta( $id, '_perfexpiry_at', true );
+
+		$this->save( $id, $this->future_fields( array( 'perfexpiry_date' => '2001-01-03', 'perfexpiry_action' => 'private' ) ) );
+		$html = $this->refused_box( $id, apply_filters( 'redirect_post_location', 'http://example.org/wp-admin/post.php?post=1' ) );
+
+		$this->assertSame( $stored, (int) get_post_meta( $id, '_perfexpiry_at', true ) );
+		$this->assertStringContainsString( 'Choose a time in the future.', $html );
+		$this->assertStringContainsString( 'value="2001-01-03"', $html );
+		$this->assertStringContainsString( 'Goes to draft on 15 Jun 2037', $html );
+	}
+
+	public function test_a_role_less_confirm_code_prints_no_empty_paragraph() {
+		$this->as_role( 'editor' );
+		$id   = self::factory()->post->create();
+		$_GET = array( 'perfexpiry_error' => 'perfexpiry_confirm_needed' );
+		$this->assertStringNotContainsString( 'notice-error', $this->render( $id ) );
+	}
+
+	public function test_a_skipped_hour_carries_the_nearest_time_and_the_box_prints_it() {
+		update_option( 'timezone_string', 'Europe/Paris' );
+		$this->as_role( 'editor' );
+		$id = self::factory()->post->create();
+
+		$this->save( $id, $this->future_fields( array( 'perfexpiry_date' => '2037-03-29', 'perfexpiry_time' => '02:30' ) ) );
+		$location = apply_filters( 'redirect_post_location', 'http://example.org/wp-admin/post.php?post=1' );
+
+		$this->assertSame( '', get_post_meta( $id, '_perfexpiry_at', true ) );
+		$this->assertStringContainsString( 'perfexpiry_near=', $location );
+		$html = $this->refused_box( $id, $location );
+		$this->assertMatchesRegularExpression( '/The nearest valid time is \d{2}:\d{2}\./', $html );
+		$this->assertStringContainsString( 'value="02:30"', $html );
+	}
+
+	public function test_the_redirect_does_not_double_encode_the_typed_time() {
+		$this->as_role( 'editor' );
+		$id = self::factory()->post->create();
+		$this->save( $id, $this->future_fields( array( 'perfexpiry_date' => '2001-01-03' ) ) );
+		$location = apply_filters( 'redirect_post_location', 'http://example.org/wp-admin/post.php?post=1' );
+		parse_str( (string) wp_parse_url( $location, PHP_URL_QUERY ), $args );
+		$this->assertSame( '09:00', $args['perfexpiry_time'] );
+	}
+
+	public function test_a_date_before_the_publish_date_is_refused_with_its_message() {
+		$this->as_role( 'editor' );
+		$id = self::factory()->post->create( array( 'post_status' => 'future', 'post_date' => '2037-09-01 10:00:00', 'post_date_gmt' => '2037-09-01 10:00:00' ) );
+
+		$this->save( $id, $this->future_fields() );
+		$location = apply_filters( 'redirect_post_location', 'http://example.org/wp-admin/post.php?post=1' );
+
+		$this->assertSame( '', get_post_meta( $id, '_perfexpiry_at', true ) );
+		$this->assertStringContainsString( 'perfexpiry_error=perfexpiry_before_publish', $location );
+		$this->assertStringContainsString( 'The expiry must be after the publish date.', $this->refused_box( $id, $location ) );
+	}
+
+	public function test_a_bad_action_is_refused_with_its_message() {
+		$this->as_role( 'editor' );
+		$id = self::factory()->post->create();
+
+		$this->save( $id, $this->future_fields( array( 'perfexpiry_action' => 'trash' ) ) );
+		$location = apply_filters( 'redirect_post_location', 'http://example.org/wp-admin/post.php?post=1' );
+
+		$this->assertSame( '', get_post_meta( $id, '_perfexpiry_at', true ) );
+		$this->assertStringContainsString( 'Choose Draft or Private.', $this->refused_box( $id, $location ) );
 	}
 }
