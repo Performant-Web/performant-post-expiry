@@ -35,4 +35,6 @@ if ( ! Performant\PostExpiry\Requirements::are_met( PHP_VERSION, get_bloginfo( '
 require_once __DIR__ . '/src/Autoloader.php';
 Performant\PostExpiry\Autoloader::register( __DIR__ . '/src' );
 
+register_activation_hook( __FILE__, array( Performant\PostExpiry\Plugin::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( Performant\PostExpiry\Plugin::class, 'deactivate' ) );
 add_action( 'plugins_loaded', array( Performant\PostExpiry\Plugin::class, 'boot' ) );
