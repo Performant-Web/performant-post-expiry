@@ -180,7 +180,7 @@ How these were chosen: the words the research file found people type ("post expi
 | 5 | `Expiry\PostTypes` | The ticked post types, defaults, public types offered | C2 |
 | 6 | `Schedule\NextDue` | Keeps `perfexpiry_next_due` equal to the earliest `_perfexpiry_at` (one `MIN` query on save, cancel and after a batch) and the single cron event in step | WordPress cron |
 | 7 | `Run\RequestCheck` | On `init`, compares the option with `time()`; if due, queues the batch for after the response | NextDue, BatchRunner |
-| 8 | `Run\Lock` | Atomic lock (`add_option` of `perfexpiry_lock`, stale after 60 seconds) so one runner at a time | none |
+| 8 | `Run\Lock` | Atomic lock (`INSERT IGNORE` of `perfexpiry_lock`, owned only when one row is written; stale after 60 seconds) so one runner at a time | none |
 | 9 | `Run\BatchRunner` | Takes up to 20 due ids under the lock and expires each | Lock, Expirer, NextDue |
 | 10 | `Run\Expirer` | One item: re-read, check published, edit lock and special page, store previous status, `wp_update_post`, remove the date, fire the action, write history | SpecialPages, History |
 | 11 | `Log\History` | The last 200 rows in a non-autoloaded option | none |
