@@ -46,11 +46,11 @@ test.describe( 'Page builder (Elementor)', () => {
 		expect( wpCli( `post meta get ${ id } _elementor_data` ) ).toBe( before );
 		expect( wpCli( `post meta get ${ id } _elementor_edit_mode` ).trim() ).toBe( 'builder' );
 
-		// A draft is not shown to a visitor. Core may answer 404 or redirect to a canonical URL, so check the content is not served.
-		const visitor = await page.context().browser()!.newContext();
+		// A logged-out visitor (an empty storage state; the default context is the admin) gets a 404 for a draft.
+		const visitor = await page.context().browser()!.newContext( { storageState: { cookies: [], origins: [] } } );
 		const visitorPage = await visitor.newPage();
-		await visitorPage.goto( url );
-		expect( await visitorPage.content() ).not.toContain( 'Built with Elementor' );
+		const response = await visitorPage.goto( url );
 		await visitor.close();
+		expect( response?.status() ).toBe( 404 );
 	} );
 } );
