@@ -190,6 +190,7 @@ How these were chosen: the words the research file found people type ("post expi
 | 15 | `Admin\ExpiryScreen` (with `Admin\WaitingTable`, the Waiting list as a native table, `Admin\HistoryTable`, the History tab with Undo, and `Admin\SettingsSection`, the post types and keep-data boxes below the Waiting list for `manage_options`) | Tools → Post Expiry: Waiting and History tabs, run now, cron note, post types, keep data | C3, Rest |
 | 16 | `Rest\Routes` (with `Rest\WaitingQuery`, the Waiting list query: one page of ids and one count, posts and meta primed in bulk) | List, cancel, run now, undo, settings | C4, all services |
 | 17 | `Lifecycle\Uninstaller` | Registers meta keys, options and the event with C12 | C12 |
+| 18 | `Privacy\Handlers` | Personal-data exporter and eraser (id `performant-post-expiry`) for the setter's user id, and the suggested privacy-policy text (§13) | History, MetaFields |
 
 **Data.**
 
@@ -280,7 +281,7 @@ Edge cases to test: an item set to expire one minute ahead and saved twice; the 
 ## 13. Privacy, security and outside connections
 
 - **External requests:** none. Never telemetry. Readme "External services": "This plugin makes no outside requests."
-- **Personal data stored:** the user id of whoever set each expiry, kept in the history (at most 200 rows). The display name is read when shown, never stored. Whether this needs an exporter and eraser row is for the developer to check against WordPress's guidance (§15, 3).
+- **Personal data stored:** the user id of whoever set each expiry, kept in the history (at most 200 rows). The display name is read when shown, never stored. WordPress's privacy tools export it ("Post expiry history": the user's history rows by id ascending, 50 a page, with saved title, due, ran and result; then "Expiry set on" for the posts whose `_perfexpiry_set_by` is the user) and erase it (`set_by` becomes 0, shown as "Unknown user", and `_perfexpiry_set_by` is removed; the expiries stay and still run, since they belong to the content). Suggested policy text: "Performant Post Expiry stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. It sends nothing off the site." (§15, 3, provisional).
 - **Capability, nonce, escaping:** meta writes need `edit_post` for the item; screens and lists need `edit_others_posts`; settings need `manage_options`. Every write needs a nonce. Inputs are ids, a timestamp and an action from a fixed list. Titles in the history are escaped on output.
 
 ## 14. Install, upgrade, deactivate, uninstall
@@ -291,7 +292,7 @@ Edge cases to test: an item set to expire one minute ahead and saved twice; the 
 
 1. Confirm that WordPress core has no unpublish-on-a-date feature in the current version. The developer checks first.
 2. The closest competitor's free version was summarised from its page, not installed: whether it has quick and bulk edit and which expiry actions are free. The developer reads its readme before the parity table is final.
-3. Whether the stored user id in the history needs a privacy exporter and eraser row. The developer checks; no component waits.
+3. Answered provisionally (planner, 2026-12-26; Mike reviews at the release gate): the stored setter user id gets a personal-data exporter and eraser, and suggested policy text (`Privacy\Handlers`, §9 component 18, §13). The alternative was a policy line only, as core treats `post_author`.
 4. The budgets in §10 (5 seconds per request, 8 queries, 300 ms) are starting points. The developer measures before release.
 5. Which page builder the e2e check uses: the developer picks the most installed one in the conflict set.
 6. Search volumes for §5: measured after release.
