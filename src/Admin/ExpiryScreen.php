@@ -140,6 +140,7 @@ final class ExpiryScreen {
 		echo '<div id="perfexpiry-notices" aria-live="polite"></div>';
 		self::render_cron_note();
 		WaitingTable::render( $data, $page );
+		SettingsSection::render();
 	}
 
 	/**

@@ -25,11 +25,12 @@
 	}
 
 	// POST to one of our routes; an error shows its text and a Try again that repeats the call.
-	function call( rest, done ) {
+	function call( rest, done, data ) {
 		function attempt() {
 			wp.apiFetch( {
 				path: '/' + config.namespace + rest,
 				method: 'POST',
+				data,
 			} )
 				.then( done )
 				.catch( ( error ) => {
@@ -90,6 +91,38 @@
 	}
 
 	showRemembered();
+
+	// The settings section: enable its boxes and show Save; Save posts the ticked types and the keep-data box.
+	const settings = document.getElementById( 'perfexpiry-settings' );
+	if ( settings ) {
+		settings
+			.querySelectorAll( 'input[type="checkbox"]' )
+			.forEach( ( box ) => {
+				box.disabled = false;
+			} );
+		const save = document.getElementById( 'perfexpiry-settings-save' );
+		save.hidden = false;
+		save.addEventListener( 'click', () => {
+			const postTypes = Array.from(
+				settings.querySelectorAll(
+					'input[name="perfexpiry_post_types[]"]:checked'
+				)
+			).map( ( box ) => box.value );
+			const keepData = settings.querySelector(
+				'input[name="perfexpiry_keep_data"]'
+			).checked;
+			call(
+				'/settings',
+				() => {
+					notice(
+						__( 'Saved.', 'performant-post-expiry' ),
+						'success'
+					);
+				},
+				{ post_types: postTypes, keep_data: keepData }
+			);
+		} );
+	}
 
 	document.querySelectorAll( '.perfexpiry-undo' ).forEach( ( button ) => {
 		button.hidden = false;
