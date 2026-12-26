@@ -1,4 +1,4 @@
-/* Waiting tab: Cancel and Run overdue now. Plain JS on wp.apiFetch, no build step (SPEC §9). */
+/* Waiting tab: Cancel and Run overdue now. History tab: Undo. Plain JS on wp.apiFetch, no build step (SPEC §9). */
 ( function ( wp, config ) {
 	const { __, sprintf } = wp.i18n;
 	const notices = document.getElementById( 'perfexpiry-notices' );
@@ -27,7 +27,6 @@
 	// POST to one of our routes; an error shows its text and a Try again that repeats the call.
 	function call( rest, done ) {
 		function attempt() {
-			notices.textContent = '';
 			wp.apiFetch( {
 				path: '/' + config.namespace + rest,
 				method: 'POST',
@@ -91,6 +90,70 @@
 	}
 
 	showRemembered();
+
+	document.querySelectorAll( '.perfexpiry-undo' ).forEach( ( button ) => {
+		button.hidden = false;
+		button.addEventListener( 'click', () => {
+			const question = sprintf(
+				/* translators: 1: the item's title, 2: the status it goes back to. */
+				__( 'Put "%1$s" back to %2$s?', 'performant-post-expiry' ),
+				button.dataset.title,
+				button.dataset.from
+			);
+			// A native confirm: design-guidance favours core patterns over a custom dialog.
+			// eslint-disable-next-line no-alert
+			if ( ! window.confirm( question ) ) {
+				return;
+			}
+			const row = button.closest( 'tr' );
+			const note = button.nextElementSibling;
+			function attempt() {
+				note.textContent = '';
+				wp.apiFetch( {
+					path:
+						'/' +
+						config.namespace +
+						'/history/' +
+						button.dataset.row +
+						'/undo',
+					method: 'POST',
+				} )
+					.then( () => {
+						row.querySelector( '.perfexpiry-result' ).textContent =
+							__( 'Undone', 'performant-post-expiry' );
+						note.remove();
+						button.remove();
+					} )
+					.catch( ( error ) => {
+						note.textContent =
+							( error && error.message ) ||
+							__(
+								'Something went wrong.',
+								'performant-post-expiry'
+							);
+						// A 409 is an answer, not a failure: no retry for it.
+						if (
+							error &&
+							error.data &&
+							error.data.status === 409
+						) {
+							return;
+						}
+						const again = document.createElement( 'button' );
+						again.type = 'button';
+						again.className = 'button';
+						again.textContent = __(
+							'Try again',
+							'performant-post-expiry'
+						);
+						again.addEventListener( 'click', attempt );
+						note.appendChild( document.createTextNode( ' ' ) );
+						note.appendChild( again );
+					} );
+			}
+			attempt();
+		} );
+	} );
 
 	document.querySelectorAll( '.perfexpiry-cancel' ).forEach( ( button ) => {
 		button.hidden = false;

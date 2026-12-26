@@ -123,6 +123,8 @@ final class ExpiryScreen {
 
 		if ( 'waiting' === $tab ) {
 			self::render_waiting();
+		} else {
+			self::render_history();
 		}
 		echo '</div>';
 	}
@@ -138,6 +140,17 @@ final class ExpiryScreen {
 		echo '<div id="perfexpiry-notices" aria-live="polite"></div>';
 		self::render_cron_note();
 		WaitingTable::render( $data, $page );
+	}
+
+	/**
+	 * The History tab: notices and the table.
+	 */
+	private static function render_history(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Pagination only.
+		$page = isset( $_GET['paged'] ) ? max( 1, (int) $_GET['paged'] ) : 1;
+
+		echo '<div id="perfexpiry-notices" aria-live="polite"></div>';
+		HistoryTable::render( $page );
 	}
 
 	/**
