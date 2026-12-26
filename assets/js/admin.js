@@ -27,6 +27,8 @@
 	// POST to one of our routes; an error shows its text and a Try again that repeats the call.
 	function call( rest, done, data ) {
 		function attempt() {
+			// Clear the last message first, so a failed earlier attempt does not stay up while this one runs.
+			notices.textContent = '';
 			wp.apiFetch( {
 				path: '/' + config.namespace + rest,
 				method: 'POST',

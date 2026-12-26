@@ -44,6 +44,47 @@ test.describe( 'Waiting list', () => {
 		expect( wpCli( `post get ${ future } --field=post_status` ).trim() ).toBe( 'publish' );
 	} );
 
+	// A failed action's message must not stay on screen while a later attempt is still in flight (#50).
+	test( 'a failed Cancel message clears when the next attempt starts', async ( { page } ) => {
+		const stamp = Date.now();
+		const future = newPost( `Waiting retry ${ stamp }` );
+		setDate( future, 86400 );
+
+		let attempts = 0;
+		let release!: () => void;
+		const gate = new Promise< void >( ( resolve ) => {
+			release = resolve;
+		} );
+		await page.route( /\/items\/\d+\/cancel/, async ( route ) => {
+			attempts++;
+			if ( attempts === 1 ) {
+				await route.fulfill( {
+					status: 500,
+					contentType: 'application/json',
+					body: JSON.stringify( { code: 'boom', message: 'Cancel failed for the test.' } ),
+				} );
+				return;
+			}
+			await gate;
+			await route.continue();
+		} );
+
+		await page.goto( SCREEN );
+		const row = page.getByRole( 'row', { name: new RegExp( `Waiting retry ${ stamp }` ) } );
+		const notices = page.locator( '#perfexpiry-notices' );
+
+		await row.getByRole( 'button', { name: 'Cancel' } ).click();
+		await expect( notices ).toContainText( 'Cancel failed for the test.' );
+
+		await row.getByRole( 'button', { name: 'Cancel' } ).click();
+		await expect( notices ).not.toContainText( 'Cancel failed for the test.' );
+		expect( attempts ).toBe( 2 );
+
+		release();
+		await expect( row ).toHaveCount( 0 );
+		expect( wpCli( `post get ${ future } --field=post_status` ).trim() ).toBe( 'publish' );
+	} );
+
 	test( 'an author opening the screen is refused', async ( { browser } ) => {
 		wpCli( 'user create waitauthor waitauthor@example.com --role=author --user_pass=password || true' );
 		const context = await browser.newContext( { baseURL: 'http://localhost:8888' } );
