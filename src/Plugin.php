@@ -31,6 +31,7 @@ final class Plugin {
 		Expiry\MetaFields::init();
 		Schedule\NextDue::init();
 		Run\Expirer::init();
+		Run\BatchRunner::init();
 
 		/**
 		 * Fires once the plugin has booted.
