@@ -141,6 +141,7 @@ final class ExpiryScreen {
 		self::render_cron_note();
 		WaitingTable::render( $data, $page );
 		SettingsSection::render();
+		Diagnostics::render();
 	}
 
 	/**

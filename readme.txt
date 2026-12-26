@@ -21,8 +21,13 @@ Tools → Post Expiry has a Waiting tab: what is set to expire, what is overdue,
 
 Filter `perfexpiry_post_types` changes the post types offered (the default is posts, pages and products); the result is always limited to public types, never attachments.
 
+= Something isn't working. What do I send? =
+
+Open Tools → Post Expiry, then Copy diagnostics at the foot of the Waiting tab, and paste it into your support message. It holds versions, scheduled-task state and recent history, with no titles. Nothing is sent from your site.
+
 == Changelog ==
 
 = 0.1.0 =
+* Copy diagnostics on the Waiting tab and in Site Health → Info.
 * In development.
 * Declares compatibility with WooCommerce's custom order tables (HPOS) and cart/checkout blocks.
