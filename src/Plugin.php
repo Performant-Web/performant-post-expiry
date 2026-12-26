@@ -32,6 +32,7 @@ final class Plugin {
 		Schedule\NextDue::init();
 		Run\Expirer::init();
 		Run\BatchRunner::init();
+		Run\RequestCheck::init();
 
 		/**
 		 * Fires once the plugin has booted.
