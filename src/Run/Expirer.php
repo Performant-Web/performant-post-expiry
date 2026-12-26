@@ -145,7 +145,7 @@ final class Expirer {
 	 * @param string $status New status.
 	 * @return int|\WP_Error
 	 */
-	private static function write_status( int $id, string $status ) {
+	public static function write_status( int $id, string $status ) {
 		$lifted = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
 		if ( $lifted ) {
 			kses_remove_filters();
