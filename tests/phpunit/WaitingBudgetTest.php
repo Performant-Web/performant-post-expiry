@@ -18,6 +18,17 @@ use WP_UnitTestCase;
  */
 class WaitingBudgetTest extends WP_UnitTestCase {
 
+	public function tear_down() {
+		global $wpdb;
+		// The bulk rows are removed here, not left to the transaction rollback, and the check proves nothing remains.
+		$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = '_perfexpiry_at'" );
+		$wpdb->query( "DELETE FROM {$wpdb->posts} WHERE post_title = 'Bulk'" );
+		wp_cache_flush();
+		$this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_perfexpiry_at'" ) );
+		$this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_title = 'Bulk'" ) );
+		parent::tear_down();
+	}
+
 	public function test_page_three_of_ten_thousand_takes_at_most_eight_queries() {
 		global $wpdb;
 
