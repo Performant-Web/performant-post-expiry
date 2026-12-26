@@ -293,6 +293,8 @@ rm -rf /tmp/perfcron-e2e && mkdir -p /tmp/perfcron-e2e && chown www-data /tmp/pe
 # load makes no more queries with the plugin active than without it. Measured
 # with `wp profile stage` (all stages' queries), twice each way after a warm-up
 # load, taking the lower count. Our plugin is re-activated however it ends.
+# Each measured load's stage,query_count rows and one `wp profile hook` per side
+# are written to budget.log, so a bad count can be traced from the log.
 check_budget() {
 	local line
 	# shellcheck disable=SC2016 # expands inside the stack
@@ -305,21 +307,38 @@ check_budget() {
 	# plugin's, so it is held off in both states. Action Scheduler (a dev-stack
 	# plugin) deletes its migration flag on any plugin's deactivation, which adds
 	# 8 queries to every later load until its migration action runs again (#229).
-	# So our plugin is deactivated with Action Scheduler not loaded, and both
-	# states see the same flag. Kept out of the script below.
+	# So before each side, settle() marks the flag complete and runs the due
+	# cron events; the EXIT trap puts the flag back as it was (#92).
+	# Kept out of the script below.
 	# shellcheck disable=SC2016 # expands inside the stack
 	step budget budget.log "$WP_FN
 "'set -e
 		w() { wp_in_stack "$@"; }
 		net=""; [ "$(w eval "echo is_multisite() ? 1 : 0;")" = 1 ] && net=--network
-		queries() { w profile stage --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv | awk -F, "NR > 1 { s += \$2 } END { print s + 0 }"; }
+		was_set=0; was_val=""
+		if w option get action_scheduler_migration_status >/dev/null 2>&1; then was_set=1; was_val="$(w option get action_scheduler_migration_status)"; fi
+		restore() {
+			if [ "$was_set" = 1 ]; then w option update action_scheduler_migration_status "$was_val" --quiet; else w option delete action_scheduler_migration_status --quiet; fi
+			w plugin activate performant-post-expiry $net --quiet
+		}
+		trap restore EXIT
+		settle() {
+			w option update action_scheduler_migration_status complete --quiet
+			w cron event run --due-now --quiet
+		}
+		stage_csv() { w profile stage --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv; }
+		queries() { local csv; csv="$(stage_csv)"; printf "%s\n" "$csv" >&2; printf "%s\n" "$csv" | awk -F, "NR > 1 { s += \$2 } END { print s + 0 }"; }
 		lower() { a=$(queries); b=$(queries); [ "$a" -le "$b" ] && echo "$a" || echo "$b"; }
-		trap "w plugin activate performant-post-expiry $net --quiet" EXIT
-		queries >/dev/null
+		hook_profile() { w profile hook --all --spotlight --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"'; }
+		settle
+		stage_csv >/dev/null
 		on=$(lower)
+		hook_profile
 		w plugin deactivate performant-post-expiry $net --skip-plugins=action-scheduler --quiet
-		queries >/dev/null
+		settle
+		stage_csv >/dev/null
 		off=$(lower)
+		hook_profile
 		echo "front-end queries: active $on, inactive $off"
 		[ "$on" -le "$off" ]'
 	line="$(grep -m1 '^front-end queries:' "$LOGS/budget.log" || tail -n1 "$LOGS/budget.log")"
