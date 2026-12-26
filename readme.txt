@@ -13,6 +13,8 @@ Set a date on a post, page or product and it goes back to draft or private on th
 
 Performant Post Expiry is in development and not yet released.
 
+Tools → Post Expiry has a Waiting tab: what is set to expire, what is overdue, Run overdue now and Cancel.
+
 == Changelog ==
 
 = 0.1.0 =

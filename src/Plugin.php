@@ -36,6 +36,7 @@ final class Plugin {
 		Editor\ClassicMetaBox::init();
 		Editor\BlockPanel::init();
 		Rest\Routes::init();
+		Admin\ExpiryScreen::init();
 
 		/**
 		 * Fires once the plugin has booted.
