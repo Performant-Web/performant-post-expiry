@@ -11,6 +11,7 @@ use Performant\PostExpiry\Admin\ExpiryScreen;
 use Performant\PostExpiry\Admin\SettingsSection;
 use Performant\PostExpiry\Expiry\PostTypes;
 use Performant\PostExpiry\Rest\Routes;
+use WP_REST_Request;
 use WP_UnitTestCase;
 
 /**
@@ -84,10 +85,26 @@ class SettingsSectionTest extends WP_UnitTestCase {
 	public function test_the_keep_data_box_is_unticked_by_default() {
 		$this->as_role( 'administrator' );
 
-		$tag = $this->input_tag( $this->render_section(), 'perfexpiry_keep_data' );
+		$html = $this->render_section();
 
-		$this->assertStringNotContainsString( 'checked', $tag );
-		$this->assertStringContainsString( 'Keep expiry dates and history when the plugin is deleted', $this->render_section() );
+		$this->assertStringNotContainsString( 'checked', $this->input_tag( $html, 'perfexpiry_keep_data' ) );
+		$this->assertStringContainsString( 'Keep expiry dates and history when the plugin is deleted', $html );
+	}
+
+	public function test_saving_through_the_settings_route_is_shown_back_on_reload() {
+		$this->as_role( 'administrator' );
+
+		$request = new WP_REST_Request( 'POST', '/performant-post-expiry/v1/settings' );
+		$request->set_param( 'post_types', array( 'post' ) );
+		$request->set_param( 'keep_data', true );
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status() );
+
+		$html = $this->render_section();
+
+		$this->assertStringContainsString( self::TICKED, $this->input_tag( $html, 'perfexpiry_post_types[]', 'post' ) );
+		$this->assertStringNotContainsString( 'checked', $this->input_tag( $html, 'perfexpiry_post_types[]', 'page' ) );
+		$this->assertStringContainsString( self::TICKED, $this->input_tag( $html, 'perfexpiry_keep_data' ) );
 	}
 
 	public function test_the_keep_data_box_is_ticked_when_the_option_is_true() {
