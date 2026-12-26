@@ -35,6 +35,7 @@ final class Plugin {
 		Run\RequestCheck::init();
 		Editor\ClassicMetaBox::init();
 		Editor\BlockPanel::init();
+		Rest\Routes::init();
 
 		/**
 		 * Fires once the plugin has booted.
