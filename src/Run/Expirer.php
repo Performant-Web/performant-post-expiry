@@ -166,6 +166,33 @@ final class Expirer {
 	}
 
 	/**
+	 * The warning for an item that is published again after we expired it (SPEC §15 item 7): an editor left open
+	 * sends the old status back on Update. Empty unless it is published, kept its previous status and its latest
+	 * history row is still "expired". No notice means no extra query.
+	 *
+	 * @param \WP_Post $post The item whose editor is loading.
+	 */
+	public static function republished_notice( \WP_Post $post ): string {
+		if ( 'publish' !== $post->post_status || '' === (string) get_post_meta( $post->ID, self::PREV_STATUS, true ) ) {
+			return '';
+		}
+		foreach ( History::page( 1, History::CAP )['rows'] as $row ) {
+			if ( (int) $row['post_id'] !== (int) $post->ID ) {
+				continue;
+			}
+			if ( 'expired' !== $row['result'] ) {
+				return '';
+			}
+			return sprintf(
+				/* translators: %s: date and time the post expired. */
+				__( 'This post expired on %s and was published again when it was updated. To take it off again, set a new date.', 'performant-post-expiry' ),
+				wp_date( 'j M Y, H:i', (int) $row['ran'] )
+			);
+		}
+		return '';
+	}
+
+	/**
 	 * Whether someone has had the editor open within core's lock window. Read from meta: wp_check_post_lock() needs admin includes and a user.
 	 *
 	 * @param int $post_id Post id.

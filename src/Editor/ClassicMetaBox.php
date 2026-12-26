@@ -11,6 +11,7 @@ use Performant\PostExpiry\Expiry\MetaFields;
 use Performant\PostExpiry\Expiry\PostTypes;
 use Performant\PostExpiry\Expiry\SpecialPages;
 use Performant\PostExpiry\Expiry\Validator;
+use Performant\PostExpiry\Run\Expirer;
 use Performant\PostExpiry\Time\SiteTime;
 
 /**
@@ -47,6 +48,7 @@ final class ClassicMetaBox {
 		}
 		add_action( 'add_meta_boxes', array( self::class, 'add' ), 10, 2 );
 		add_action( 'save_post', array( self::class, 'save' ), 10, 2 );
+		add_action( 'admin_notices', array( self::class, 'republished_notice' ) );
 	}
 
 	/**
@@ -68,6 +70,21 @@ final class ClassicMetaBox {
 			'default',
 			array( '__back_compat_meta_box' => true )
 		);
+	}
+
+	/**
+	 * Warn on this post's own edit screen that it was published again after it expired (SPEC §15 item 7).
+	 */
+	public static function republished_notice(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$post   = get_post();
+		if ( ! $screen || 'post' !== $screen->base || ! $post instanceof \WP_Post || ! PostTypes::is_offered( $post->post_type ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+			return;
+		}
+		$text = Expirer::republished_notice( $post );
+		if ( '' !== $text ) {
+			printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html( $text ) );
+		}
 	}
 
 	/**

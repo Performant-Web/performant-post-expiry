@@ -295,7 +295,7 @@ Edge cases to test: an item set to expire one minute ahead and saved twice; the 
 4. The budgets in §10 (5 seconds per request, 8 queries, 300 ms) are starting points. The developer measures before release.
 5. Which page builder the e2e check uses: the developer picks the most installed one in the conflict set.
 6. Search volumes for §5: measured after release.
-7. What happens when a user keeps an expired post open in the editor and presses Update: whether the editor sends the old status back. The developer tests it in both editors and, if it republishes, shows a notice in the editor after expiry.
+7. Answered (measured on WordPress 7.2, 2026-12-26). **Classic editor:** the form posts the status it loaded with, so Update on an expired post republishes it (`tests/phpunit/EditorUpdateTest.php`). The next load of that post's editor shows a warning in the editor: "This post expired on <date> and was published again when it was updated. To take it off again, set a new date." It shows when the post is published, still has its previous status stored and its latest history row is `expired`. Nothing is reverted and the save is not blocked. **Block editor:** Update sends only what changed, so the post stays at its action's status (`tests/e2e/editor-update.spec.ts`); the same notice is wired in for any case where it does not. A post with the editor open is not expired while its edit lock is fresh; the e2e spec clears the lock to simulate a tab left alone.
 
 ## 16. Sources
 
