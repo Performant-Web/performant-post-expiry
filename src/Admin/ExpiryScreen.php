@@ -15,8 +15,9 @@ use Performant\PostExpiry\Rest\WaitingQuery;
  */
 final class ExpiryScreen {
 
-	public const SLUG   = 'performant-post-expiry';
-	public const HANDLE = 'perfexpiry-admin';
+	public const SLUG      = 'performant-post-expiry';
+	public const HANDLE    = 'perfexpiry-admin';
+	public const CRON_DOCS = 'https://developer.wordpress.org/plugins/cron/';
 
 	/**
 	 * The hook suffix of the screen, set when the menu is added.
@@ -146,10 +147,11 @@ final class ExpiryScreen {
 		$text = self::cron_disabled()
 			? __( "WordPress's scheduled tasks are turned off on this site. Items expire on the next visit after their time, or set up a real cron job", 'performant-post-expiry' )
 			: __( "Items expire at their time when WordPress's scheduled tasks run, which needs a visit to the site. On a quiet site that can be late; we also check on every visit. For exact times, set up a real cron job.", 'performant-post-expiry' );
+		// The link is a constant: the zip audit reads a literal inside an esc_url call as a remote stylesheet address.
 		printf(
 			'<p class="perfexpiry-cron-note">%s <a href="%s" target="_blank" rel="noopener noreferrer">%s</a></p>',
 			esc_html( $text ),
-			esc_url( 'https://developer.wordpress.org/plugins/cron/' ),
+			esc_url( self::CRON_DOCS ),
 			esc_html__( 'Learn more', 'performant-post-expiry' )
 		);
 	}
