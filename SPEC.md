@@ -34,7 +34,7 @@ A site has things that must come off on a date: a closed promotion, an expired n
 | P1 | It silently does not run: "Stopped working", "Hasn't worked properly in ages", "I've lost 3 clients because of this", "Simply does not work. Too bad." (1–2★ review titles of the leading plugin; a mix of years) | https://wordpress.org/support/plugin/post-expirator/reviews/ (read 2026-12-25 via the research file) | A cheap check on every request runs overdue items even when WP-Cron is late; the screen shows what is overdue and why (F3, F4) |
 | P2 | "Doesn't work with pages and plugins" | same | Posts, pages and products by default; any public post type can be ticked (F1, F7) |
 | P3 | "Doesn't work with newer versions of WP/PHP" | same | Tested on the floors and newest versions in CI; nightly run on the newest WordPress (§12) |
-| P4 | WordPress schedules publishing but has no unpublish date | Research file (not checked against core source; §15, 1) | A date field and an action, draft or private (F1) |
+| P4 | WordPress schedules publishing but has no unpublish date | Research file; checked against WordPress 7.2 core source (§15, 1) | A date field and an action, draft or private (F1) |
 | P5 | A product moved to draft returns a 404 and drops out of search | Research file | Private offered as the gentle option for products, with the difference stated next to the choice (F1) |
 | P6 | A page linked from the home page expires and leaves a hole; the home page itself expires | Research file | The front page, posts page and shop pages need an explicit confirmation, kept with the date (F2) |
 | P7 | A mistake is slow to put right | Research file | The previous status is kept; Undo restores it (F6) |
@@ -62,7 +62,7 @@ Public facts from WordPress.org (API and plugin pages, read 2026-12-25 for the r
 | Works on chosen post types | v0.1 (posts, pages, products by default; any public type) | F7 |
 | Visual workflows and sample workflows | not doing (design-guidance 5: one job) | §7 |
 | Email notices on expiry | later | §7 |
-| Quick edit and bulk edit of the date | later; whether its free version has them was not read (§15, 2) | §7 |
+| Quick edit and bulk edit of the date | later; its free version has them (readme read 2026-12-26, §15, 2) | §7 |
 
 ## 5. Search keywords
 
@@ -290,8 +290,8 @@ Edge cases to test: an item set to expire one minute ahead and saved twice; the 
 
 ## 15. Open questions
 
-1. Confirm that WordPress core has no unpublish-on-a-date feature in the current version. The developer checks first.
-2. The closest competitor's free version was summarised from its page, not installed: whether it has quick and bulk edit and which expiry actions are free. The developer reads its readme before the parity table is final.
+1. Answered (WordPress 7.2 core, read 2026-12-26, issue #62). Core has no unpublish or expiry date. Keyword search (`expir`, `expire`, `unpublish`, case-insensitive) of `wp-includes/` and `wp-admin/` `.php` and `.js` files: `wp-includes/post.php` and `wp-includes/cron.php` have no match at all. In the block editor's bundle (`wp-includes/js/dist/editor.js`) the only "unpublish" is the confirm shown when a post is moved to draft (`UNPUBLISHED_POST_STATUSES`, "Are you sure you want to unpublish this post?"); its "expir" matches are lock and connection-status code. The other matches are unrelated (HTTP cookies, caches, Recovery Mode, SimplePie, options).
+2. Answered (PublishPress Future free readme, `https://plugins.svn.wordpress.org/post-expirator/trunk/readme.txt`, read 2026-12-26; Stable tag 4.13.0, requires WordPress 6.8). **Quick Edit and Bulk Edit:** the readme's screenshot 2 says "You can modify action dates using the "Quick Edit" and "Bulk Edit" modes", and its FAQ "Can I schedule changes to a lot of posts at once?" says action dates "can be set through Quick Edit and Bulk Edit on the posts list". Neither is labelled Pro. **Expiry actions in the free version:** "Draft", "Private", "Trash", "Published" and "Delete the post" (Description, "Options for Future Actions on Posts"). **Pro only:** moving a post to a custom status, more workflow steps and conditions, and the action log.
 3. Answered provisionally (planner, 2026-12-26; Mike reviews at the release gate): the stored setter user id gets a personal-data exporter and eraser, and suggested policy text (`Privacy\Handlers`, §9 component 18, §13). The alternative was a policy line only, as core treats `post_author`.
 4. The budgets in §10 (5 seconds per request, 8 queries, 300 ms) are starting points. The developer measures before release.
 5. Which page builder the e2e check uses: the developer picks the most installed one in the conflict set.
