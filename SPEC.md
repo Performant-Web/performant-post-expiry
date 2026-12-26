@@ -200,6 +200,7 @@ How these were chosen: the words the research file found people type ("post expi
 | `_perfexpiry_confirmed` | post meta, the special-page role confirmed | none | yes, unless "keep" |
 | `_perfexpiry_set_by` | post meta, the user id of whoever set the expiry; not in REST | none | yes, unless "keep" |
 | `_perfexpiry_prev_status` | post meta, set when expired, kept for undo | none | yes, unless "keep" |
+| `_perfexpiry_refused` | post meta, the special-page role a run refused; leaves the item out of the next due time; removed when the expiry is saved again | none | yes, unless "keep" |
 | `perfexpiry_next_due` | option, **autoloaded**, an integer (0 = nothing waiting) | 0 | yes |
 | `perfexpiry_history` | option, not autoloaded, at most 200 rows: post id, title, from, to, due, ran, how, set-by user id, result, reason | empty | yes, unless "keep" |
 | `perfexpiry_post_types` | option, not autoloaded | `post`, `page`, `product` | yes, unless "keep" |
