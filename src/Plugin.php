@@ -33,6 +33,7 @@ final class Plugin {
 		Run\Expirer::init();
 		Run\BatchRunner::init();
 		Run\RequestCheck::init();
+		Editor\ClassicMetaBox::init();
 
 		/**
 		 * Fires once the plugin has booted.
