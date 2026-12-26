@@ -10,6 +10,7 @@ namespace Performant\PostExpiry\Tests;
 use Performant\PostExpiry\Log\History;
 use Performant\PostExpiry\Run\BatchRunner;
 use Performant\PostExpiry\Run\Lock;
+use Performant\PostExpiry\Schedule\NextDue;
 use WP_REST_Request;
 use WP_UnitTestCase;
 
@@ -30,6 +31,8 @@ class RestRoutesTest extends WP_UnitTestCase {
 		delete_option( History::OPTION );
 		delete_option( 'perfexpiry_post_types' );
 		delete_option( 'perfexpiry_keep_data' );
+		delete_option( NextDue::OPTION );
+		wp_clear_scheduled_hook( NextDue::HOOK );
 		Lock::release();
 		remove_all_filters( 'map_meta_cap' );
 		parent::tear_down();
@@ -134,6 +137,27 @@ class RestRoutesTest extends WP_UnitTestCase {
 		}
 		$this->assertSame( 'publish', get_post_status( $id ) );
 		$this->assertSame( 404, $this->call( 'POST', "/items/{$id}/cancel" )->get_status() );
+	}
+
+	public function test_cancelling_the_earliest_item_moves_next_due_to_the_next_one() {
+		$this->as_role( 'editor' );
+		$now   = time();
+		$early = $this->waiting_post( $now + 3600 );
+		$later = $this->waiting_post( $now + 7200 );
+		NextDue::run_queued(); // The recompute that shutdown would run after the two saves.
+		$this->assertSame( $now + 3600, (int) get_option( NextDue::OPTION ) );
+
+		$this->assertSame( 200, $this->call( 'POST', "/items/{$early}/cancel" )->get_status() );
+		$this->assertNotFalse( has_action( 'shutdown', array( NextDue::class, 'run_queued' ) ), 'cancel queues a recompute' );
+		NextDue::run_queued();
+
+		$this->assertSame( $now + 7200, (int) get_option( NextDue::OPTION ) );
+		// The event may stay at the cancelled item's earlier time: ensure_event keeps an event that is already due by then, and the runner recomputes when it fires. It must never be later than the next due.
+		$event = wp_next_scheduled( NextDue::HOOK );
+		$this->assertNotFalse( $event );
+		$this->assertLessThanOrEqual( $now + 7200, $event );
+		$this->assertSame( 'waiting', $this->call( 'GET', '/waiting' )->get_data()['items'][0]['state'] );
+		$this->assertSame( $later, $this->call( 'GET', '/waiting' )->get_data()['items'][0]['id'] );
 	}
 
 	public function test_run_expires_three_overdue_items_and_is_409_when_busy() {
