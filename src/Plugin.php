@@ -34,6 +34,7 @@ final class Plugin {
 		Run\BatchRunner::init();
 		Run\RequestCheck::init();
 		Editor\ClassicMetaBox::init();
+		Editor\BlockPanel::init();
 
 		/**
 		 * Fires once the plugin has booted.
