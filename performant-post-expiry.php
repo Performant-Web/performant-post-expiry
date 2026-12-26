@@ -38,3 +38,4 @@ Performant\PostExpiry\Autoloader::register( __DIR__ . '/src' );
 register_activation_hook( __FILE__, array( Performant\PostExpiry\Plugin::class, 'activate' ) );
 register_deactivation_hook( __FILE__, array( Performant\PostExpiry\Plugin::class, 'deactivate' ) );
 add_action( 'plugins_loaded', array( Performant\PostExpiry\Plugin::class, 'boot' ) );
+add_action( 'before_woocommerce_init', array( Performant\PostExpiry\Plugin::class, 'declare_compat' ) );

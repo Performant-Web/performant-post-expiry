@@ -7,6 +7,8 @@
 
 namespace Performant\PostExpiry;
 
+use Automattic\WooCommerce\Utilities\FeaturesUtil;
+
 /**
  * Wires the components together on plugins_loaded. Components are added as they're built (SPEC §9, ROADMAP).
  */
@@ -42,6 +44,22 @@ final class Plugin {
 		 * Fires once the plugin has booted.
 		 */
 		do_action( 'perfexpiry_loaded' );
+	}
+
+	/**
+	 * Declare HPOS and cart/checkout-block compatibility to WooCommerce (SPEC §11, CORE C1).
+	 *
+	 * Hooked on before_woocommerce_init, which only fires when WooCommerce is active, so the class_exists
+	 * check is for a WooCommerce too old to have FeaturesUtil. The plugin changes product status only, so both
+	 * declarations are true.
+	 */
+	public static function declare_compat(): void {
+		if ( ! class_exists( FeaturesUtil::class ) ) {
+			return;
+		}
+		foreach ( array( 'custom_order_tables', 'cart_checkout_blocks' ) as $feature ) {
+			FeaturesUtil::declare_compatibility( $feature, PERFEXPIRY_FILE, true );
+		}
 	}
 
 	/**

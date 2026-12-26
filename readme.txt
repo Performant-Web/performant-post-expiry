@@ -25,3 +25,4 @@ Filter `perfexpiry_post_types` changes the post types offered (the default is po
 
 = 0.1.0 =
 * In development.
+* Declares compatibility with WooCommerce's custom order tables (HPOS) and cart/checkout blocks.
