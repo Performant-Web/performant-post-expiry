@@ -11,15 +11,66 @@ Set a date on a post, page or product and it goes back to draft or private on th
 
 == Description ==
 
-Performant Post Expiry is in development and not yet released.
+Performant Post Expiry takes a post, page or product offline on a date you choose. On that date it changes the status to draft or private and nothing else. It never deletes or trashes anything, and it never changes the content, slug, dates, prices or stock.
 
-Tools → Post Expiry has a Waiting tab: what is set to expire, what is overdue, Run overdue now and Cancel.
+You set an expiry in the editor, in the Publish box (classic editor) or the document settings (block editor). Each item then shows in Tools → Post Expiry:
+
+* Waiting: what is set to expire, what is overdue, with Run overdue now and Cancel.
+* History: every expiry the plugin ran, with Undo to put back the status it had before, as long as nobody changed the status since.
+
+The plugin works without WooCommerce. Products are offered only when WooCommerce is active. When WooCommerce is active, its shop, cart, checkout and my-account pages are protected: you must confirm before setting an expiry on them.
+
+Expiries run when WordPress's scheduled tasks run, which needs a visit to the site. The plugin also checks for overdue items on every visit, so a late cron does not leave an expired item live for long. See the FAQ for exact times.
 
 == Frequently Asked Questions ==
 
+= Why did an item expire late? =
+
+WordPress runs its scheduled tasks when someone visits the site. On a quiet site an expiry can be late. The Waiting tab says so:
+
+"Items expire at their time when WordPress's scheduled tasks run, which needs a visit to the site. On a quiet site that can be late; we also check on every visit. For exact times, set up a real cron job."
+
+If WordPress's scheduled tasks are turned off with `DISABLE_WP_CRON`, the Waiting tab says:
+
+"WordPress's scheduled tasks are turned off on this site. Items expire on the next visit after their time, or set up a real cron job"
+
+With `DISABLE_WP_CRON` set, items expire on the first visit after their time. For exact times, set up a real cron job. The WordPress developer documentation on cron, with the steps, is at https://developer.wordpress.org/plugins/cron/
+
+= My page cache still shows the expired page. =
+
+Status changes go through WordPress's own post functions, so cache plugins that listen to WordPress's post hooks clear their cache for the expired item, as they do when you edit it by hand. The plugin does not clear page caches or CDNs itself. If your cache does not clear, ask your cache plugin or host to purge the page. Developers can hook the `perfexpiry_expired` action to purge the cache themselves.
+
+= What do the messages mean? =
+
+These are the messages you may see when you set or change an expiry, word for word:
+
+* "Choose a time in the future." The expiry time is in the past. Pick a later date and time.
+* "The expiry must be after the publish date." The item is scheduled to publish after the expiry you chose. Move the expiry to after the publish date.
+* "This is your front page. Visitors to your home page will see your latest posts or an error after this date." Setting an expiry on the front page asks you to confirm it first. Tick "Yes, take my front page off on this date" to set it.
+* "This is now your front page; confirm in the editor" The item is the front page, so the expiry is not saved until you confirm it in the editor.
+* "The status changed since (now Published)." You tried to undo an expiry, but someone changed the status after it ran. Nothing was changed. The label in brackets is the status the item has now.
+
+= After I pressed Update on an expired post, it came back. What now? =
+
+In the classic editor, the form saves the status it was loaded with, so pressing Update on an expired post publishes it again. The plugin shows this notice in the editor the next time you open that post:
+
+"This post expired on <date> and was published again when it was updated. To take it off again, set a new date."
+
+Set a new date to take it off again. The plugin does not revert the save or block it. In the block editor, Update sends only what changed, so the post keeps its expired status.
+
+= Can I stop the plugin from expiring certain post types or items? =
+
+Yes. The filter `perfexpiry_post_types` changes the post types offered. Its result is always limited to public types, never attachments.
+
+Developers can also use the `perfexpiry_can_expire` filter, which receives `$allow` (true or false) and `$post`. Return false to refuse one expiry. The refusal is recorded in History as "Blocked by a site filter (perfexpiry_can_expire)".
+
 = Hooks =
 
-Filter `perfexpiry_post_types` changes the post types offered (the default is posts, pages and products); the result is always limited to public types, never attachments.
+For developers:
+
+* `perfexpiry_post_types` filters the post types offered for expiry.
+* `perfexpiry_can_expire( $allow, $post )` returns true or false to allow or refuse one expiry.
+* `perfexpiry_expired( $post_id, $from, $to )` runs after an item is expired. `$from` is the status before and `$to` is the status now.
 
 = Something isn't working. What do I send? =
 
@@ -28,6 +79,10 @@ Open Tools → Post Expiry, then Copy diagnostics at the foot of the Waiting tab
 = Privacy =
 
 The plugin stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. Tools → Export Personal Data and Erase Personal Data include it: erasing removes the user ID and keeps the expiry dates. It sends nothing off the site.
+
+== External services ==
+
+This plugin makes no outside requests.
 
 == Changelog ==
 
