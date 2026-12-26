@@ -64,7 +64,6 @@ final class BlockPanel {
 		$role = SpecialPages::role_of( (int) $post->ID );
 		$data = array(
 			'defaultAction' => Validator::default_action( $post->post_type ),
-			'publishGmt'    => 'future' === $post->post_status ? (int) strtotime( $post->post_date_gmt . ' UTC' ) : 0,
 			'role'          => $role,
 			'notice'        => null === $role ? '' : SpecialPages::notice( $role ),
 			'confirmLabel'  => null === $role ? '' : SpecialPages::confirm_label( $role ),
