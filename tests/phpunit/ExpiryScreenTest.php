@@ -138,7 +138,12 @@ class ExpiryScreenTest extends WP_UnitTestCase {
 		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->postmeta} (post_id, meta_key, meta_value) SELECT ID, %s, %d + ID FROM {$wpdb->posts} WHERE post_name LIKE %s", MetaFields::AT, $at, $like ) );
 		// phpcs:enable
 		update_post_meta( $first, MetaFields::AT, time() + 60 );
+		// Activation creates this autoloaded option; the test site never activated.
+		add_option( 'perfexpiry_next_due', 0, '', true );
 		wp_cache_flush();
+		// A real request has loaded its user before the screen prints.
+		get_userdata( get_current_user_id() );
+		is_super_admin();
 
 		$count  = 0;
 		$filter = function ( $sql ) use ( &$count ) {
@@ -149,7 +154,8 @@ class ExpiryScreenTest extends WP_UnitTestCase {
 		$html = $this->render();
 		remove_filter( 'query', $filter );
 
-		$this->assertLessThanOrEqual( 8, $count );
+		// Multisite reads the network's plugin and theme options in one more query (SPEC §10).
+		$this->assertLessThanOrEqual( is_multisite() ? 9 : 8, $count );
 		$this->assertStringContainsString( 'perfexpiry-waiting', $html );
 		$this->assertStringContainsString( 'paged=201', $html );
 	}

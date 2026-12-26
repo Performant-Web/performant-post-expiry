@@ -39,6 +39,7 @@ final class Plugin {
 		Editor\BlockPanel::init();
 		Rest\Routes::init();
 		Admin\ExpiryScreen::init();
+		Admin\Diagnostics::init();
 
 		/**
 		 * Fires once the plugin has booted.

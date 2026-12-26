@@ -218,7 +218,7 @@ The waiting list reads `_perfexpiry_at` with a meta query, paginated. The only a
 
 **Headless (DECISIONS row 133):** yes. Expiry changes post status, so a frontend that reads posts or products over REST, GraphQL or the Store API stops seeing them like any unpublished item. The due check runs on any request to WordPress, including API requests. Nothing it decides prints HTML.
 
-**Admin UI.** One submenu, Tools → Post Expiry, with Waiting and History tabs. Native list tables and WordPress components. The cron note sits above the Waiting list: "Items expire at their time when WordPress's scheduled tasks run, which needs a visit to the site. On a quiet site that can be late; we also check on every visit. For exact times, set up a real cron job." with a Learn more link. A REST error shows its text and a retry.
+**Admin UI.** One submenu, Tools → Post Expiry, with Waiting and History tabs. Native list tables and WordPress components. The cron note sits above the Waiting list: "Items expire at their time when WordPress's scheduled tasks run, which needs a visit to the site. On a quiet site that can be late; we also check on every visit. For exact times, set up a real cron job." with a Learn more link. A REST error shows its text and a retry. Component 15 also holds `Admin\Diagnostics` (CORE C8): a closed "Copy diagnostics" block at the foot of the Waiting tab and the same fields, without history rows, in Site Health → Info. It makes no outside request and leaves out titles, user ids and the URL path.
 
 **Component → flows map** (approved with the spec):
 
@@ -240,7 +240,7 @@ The waiting list reads `_perfexpiry_at` with a meta query, paginated. The only a
 | Front-end page and other admin pages with nothing due (active vs inactive) | +0 queries, 0 bytes of our code (PR gate); time recorded, judged nightly | QUALITY.md §5 |
 | The request that finds items due (the product doing its job) | at most 20 items, stopping early at 5 seconds of our time (starting point, §15, 4); work after the response where the server allows | a test with 45 due items |
 | Saving a post with an expiry | at most 3 queries of ours beyond core's save (the `MIN` and the cron event) | a test on save |
-| Our Waiting screen | at most 8 queries and 300 ms with 10,000 waiting items (starting point) | PHPUnit and the nightly large fixture |
+| Our Waiting screen | at most 8 queries (9 on multisite, which reads the network's plugin and theme options) and 300 ms with 10,000 waiting items, Copy diagnostics included (starting point) | PHPUnit and the nightly large fixture |
 | The editor | 0 extra queries (meta is loaded with the post); script only on edit screens of ticked types | a test on the edit screen |
 
 ## 11. Compatibility

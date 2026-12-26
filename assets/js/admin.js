@@ -208,4 +208,27 @@
 			} );
 		} );
 	} );
+
+	const copy = document.getElementById( 'perfexpiry-diagnostics-copy' );
+	const field = document.getElementById( 'perfexpiry-diagnostics-text' );
+	const status = document.getElementById( 'perfexpiry-diagnostics-status' );
+	if ( copy && field && status && window.navigator.clipboard ) {
+		copy.hidden = false;
+		copy.addEventListener( 'click', () => {
+			window.navigator.clipboard.writeText( field.value ).then(
+				() => {
+					status.textContent = __(
+						'Copied.',
+						'performant-post-expiry'
+					);
+				},
+				() => {
+					status.textContent = __(
+						"Couldn't copy. Select the text and copy it.",
+						'performant-post-expiry'
+					);
+				}
+			);
+		} );
+	}
 } )( window.wp, window.perfexpiryAdmin );
