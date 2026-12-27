@@ -43,6 +43,14 @@ test.describe( 'Page builder (Elementor)', () => {
 		expect( before ).toContain( 'Built with Elementor' );
 
 		wpCli( `post meta update ${ id } _perfexpiry_action draft` );
+
+		// Control: the same cron run must leave a page that is not yet due alone, so the due step below
+		// can only pass if expiry ran at the due time (QUALITY §8.1: a test that can fail).
+		wpCli( `post meta update ${ id } _perfexpiry_at ${ Math.floor( Date.now() / 1000 ) + 3600 }` );
+		wpCli( 'cron event run perfexpiry_run' );
+		expect( wpCli( `post get ${ id } --field=post_status` ).trim() ).toBe( 'publish' );
+		expect( wpCli( `post meta get ${ id } _elementor_data` ) ).toBe( before );
+
 		wpCli( `post meta update ${ id } _perfexpiry_at ${ Math.floor( Date.now() / 1000 ) - 60 }` );
 		const url = wpCli( `post get ${ id } --field=url` ).trim();
 		wpCli( 'cron event run perfexpiry_run' );
