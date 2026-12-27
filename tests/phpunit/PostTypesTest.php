@@ -8,6 +8,7 @@
 namespace Performant\PostExpiry\Tests;
 
 use Performant\PostExpiry\Expiry\PostTypes;
+use Performant\PostExpiry\Schedule\NextDue;
 use WP_UnitTestCase;
 
 /**
@@ -57,8 +58,8 @@ class PostTypesTest extends WP_UnitTestCase {
 		$this->assertEqualsCanonicalizing( array( 'page', 'post', 'product' ), PostTypes::offered() );
 	}
 
-	public function test_save_turns_autoload_off_when_the_option_already_exists() {
-		add_option( 'perfexpiry_post_types', array( 'post' ), '', true );
+	public function test_save_turns_autoload_on_when_the_option_already_exists() {
+		add_option( 'perfexpiry_post_types', array( 'post' ), '', false );
 
 		PostTypes::save( array( 'page' ) );
 
@@ -66,7 +67,32 @@ class PostTypesTest extends WP_UnitTestCase {
 
 		global $wpdb;
 		$autoload = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", 'perfexpiry_post_types' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$this->assertContains( $autoload, array( 'off', 'no' ) );
+		$this->assertContains( $autoload, array( 'on', 'yes', 'auto', 'auto-on' ) );
+	}
+
+	public function test_activation_stores_the_default_types_autoloaded_so_the_post_list_costs_no_query() {
+		global $wpdb;
+		delete_option( 'perfexpiry_post_types' );
+
+		NextDue::activate_site();
+
+		$this->assertSame( array( 'post', 'page', 'product' ), get_option( 'perfexpiry_post_types' ) );
+		$autoload = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", 'perfexpiry_post_types' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$this->assertContains( $autoload, array( 'on', 'yes', 'auto', 'auto-on' ) );
+
+		wp_cache_flush();
+		wp_load_alloptions( true );
+		$before = $wpdb->num_queries;
+		PostTypes::is_offered( 'post' );
+		$this->assertSame( 0, $wpdb->num_queries - $before, 'checking a type reads an autoloaded option' );
+	}
+
+	public function test_activation_keeps_a_choice_already_made() {
+		update_option( 'perfexpiry_post_types', array( 'page' ), true );
+
+		NextDue::activate_site();
+
+		$this->assertSame( array( 'page' ), get_option( 'perfexpiry_post_types' ) );
 	}
 
 	public function test_reading_the_offered_types_does_not_write_the_option() {
@@ -94,16 +120,16 @@ class PostTypesTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'perfexpiry_hidden', $choices );
 	}
 
-	public function test_save_keeps_only_offerable_slugs_without_duplicates_and_stores_without_autoload() {
+	public function test_save_keeps_only_offerable_slugs_without_duplicates_and_stores_autoloaded() {
 		$stored = PostTypes::save( array( 'attachment', 'nope', 'page', 'page' ) );
 
 		$this->assertSame( array( 'page' ), $stored );
 		$this->assertSame( array( 'page' ), get_option( 'perfexpiry_post_types' ) );
 
-		// Read the flag straight from the row: get_option() does not report it. WordPress 6.6+ stores 'off', older 'no'.
+		// Read the flag straight from the row: get_option() does not report it. WordPress 6.6+ stores 'on' or 'auto', older 'yes'.
 		global $wpdb;
 		$autoload = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", 'perfexpiry_post_types' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$this->assertContains( $autoload, array( 'off', 'no' ) );
+		$this->assertContains( $autoload, array( 'on', 'yes', 'auto', 'auto-on' ) );
 	}
 
 	public function test_saving_an_empty_list_is_allowed_and_offers_nothing() {

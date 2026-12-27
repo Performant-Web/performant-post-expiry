@@ -235,12 +235,12 @@ How these were chosen: the words the research file found people type ("post expi
 | `_perfexpiry_refused` | post meta, the special-page role a run refused; leaves the item out of the next due time; removed when the expiry is saved again | none | yes, unless "keep" |
 | `perfexpiry_next_due` | option, **autoloaded**, an integer (0 = nothing waiting) | 0 | yes |
 | `perfexpiry_history` | option, not autoloaded, at most 200 rows: post id, title, from, to, due, ran, how, set-by user id, result, reason | empty | yes, unless "keep" |
-| `perfexpiry_post_types` | option, not autoloaded | `post`, `page`, `product` | yes, unless "keep" |
+| `perfexpiry_post_types` | option, **autoloaded** (a few bytes; written on activation, so reading it is never a query) | `post`, `page`, `product` | yes, unless "keep" |
 | `perfexpiry_keep_data` | option | off | yes |
 | `perfexpiry_lock` | option, not autoloaded, short-lived | none | yes |
 | `perfexpiry_run` | one single WP-Cron event at the next due time | when an expiry is saved | yes |
 
-The waiting list reads `_perfexpiry_at` with a meta query, paginated. The only autoloaded value is one integer, so the per-request check costs no query.
+The waiting list reads `_perfexpiry_at` with a meta query, paginated. The autoloaded values are one integer and the short list of ticked post types (the post list's Quick and Bulk Edit read it, and §10 allows that screen no query), so neither the per-request check nor the post list costs a query.
 
 **How a run stays safe.** The runner takes the lock, selects up to 20 ids with `_perfexpiry_at <= now`, and for each re-reads the post. It removes `_perfexpiry_at` before calling `wp_update_post`, so a crash after the write cannot expire it again, and a crash before leaves it due. A lock older than 60 seconds is treated as stale. After the batch it recomputes `perfexpiry_next_due` and, when items remain due, schedules the cron event for now.
 

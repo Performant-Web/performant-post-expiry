@@ -8,6 +8,7 @@
 namespace Performant\PostExpiry\Schedule;
 
 use Performant\PostExpiry\Expiry\MetaFields;
+use Performant\PostExpiry\Expiry\PostTypes;
 
 /**
  * Keeps the autoloaded option `perfexpiry_next_due` equal to the earliest expiry time, so a request can
@@ -137,11 +138,12 @@ final class NextDue {
 	}
 
 	/**
-	 * Activate for the current site (SPEC §14): the option exists, autoloaded, so no request ever queries
-	 * for it; overdue items are picked up on the next request.
+	 * Activate for the current site (SPEC §14): the options exist, autoloaded, so no request ever queries
+	 * for them; overdue items are picked up on the next request.
 	 */
 	public static function activate_site(): void {
 		add_option( self::OPTION, 0, '', true );
+		PostTypes::install();
 		self::recompute();
 	}
 

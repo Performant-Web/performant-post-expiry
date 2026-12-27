@@ -9,7 +9,7 @@ namespace Performant\PostExpiry\Expiry;
 
 /**
  * Attachments are never offered, and a filter cannot add them or a non-public type: offered() is always
- * intersected with choices(). Reading the choice never writes the option; the install write belongs to Lifecycle.
+ * intersected with choices(). Reading the choice never writes the option; the install write is install(), run on activation.
  */
 final class PostTypes {
 
@@ -73,9 +73,17 @@ final class PostTypes {
 	public static function save( array $slugs ): array {
 		$stored = array_values( array_intersect( array_unique( $slugs ), array_keys( self::choices() ) ) );
 
-		// Not autoloaded: nothing on a front-end page reads it, so it costs no query there.
-		update_option( self::OPTION, $stored, false );
+		// Autoloaded (a few bytes): the post list's Quick and Bulk Edit read it, and SPEC §10 allows that screen no query.
+		update_option( self::OPTION, $stored, true );
 
 		return $stored;
+	}
+
+	/**
+	 * Store the default choice, autoloaded, unless a choice is already stored. Activation calls this, so reading the
+	 * option on the post list finds it in the autoloaded set and costs no query (SPEC §10), not even a miss.
+	 */
+	public static function install(): void {
+		add_option( self::OPTION, self::DEFAULT_TYPES, '', true );
 	}
 }
