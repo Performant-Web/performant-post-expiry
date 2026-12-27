@@ -37,6 +37,7 @@ final class Plugin {
 		Run\RequestCheck::init();
 		Editor\ClassicMetaBox::init();
 		Admin\QuickEdit::init();
+		Admin\BulkEdit::init();
 		Editor\BlockPanel::init();
 		Rest\Routes::init();
 		Admin\ExpiryScreen::init();
