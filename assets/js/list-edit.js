@@ -65,3 +65,21 @@
 		wp.a11y.speak( message, 'assertive' );
 	} );
 } )( jQuery );
+
+/* Bulk Edit: place the fieldset in core's panel and show the date fields only for "Set a date". */
+( function ( $ ) {
+	const template = document.getElementById( 'perfexpiry-bulk-template' );
+	const panel = $( '#bulk-edit' );
+	if ( ! template || ! panel.length ) {
+		return;
+	}
+	const box = $( template.content.cloneNode( true ) ).children();
+	const choice = box.find( '[name=perfexpiry_bulk]' );
+	choice.on( 'change', function () {
+		box.find( '.perfexpiry-bulk-fields' ).prop(
+			'hidden',
+			'set' !== choice.val()
+		);
+	} );
+	panel.find( '.inline-edit-col-right' ).last().after( box );
+} )( jQuery );
