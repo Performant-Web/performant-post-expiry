@@ -45,8 +45,7 @@ test.describe( 'Page builder (Elementor)', () => {
 		wpCli( `post meta update ${ id } _perfexpiry_action draft` );
 		wpCli( `post meta update ${ id } _perfexpiry_at ${ Math.floor( Date.now() / 1000 ) - 60 }` );
 		const url = wpCli( `post get ${ id } --field=url` ).trim();
-		// TEMPORARY (failing-first run for #83): cron line commented out so the draft assertion must fail on dev-check.
-		// wpCli( 'cron event run perfexpiry_run' );
+		wpCli( 'cron event run perfexpiry_run' );
 
 		expect( wpCli( `post get ${ id } --field=post_status` ).trim() ).toBe( 'draft' );
 		expect( wpCli( `post meta get ${ id } _elementor_data` ) ).toBe( before );
