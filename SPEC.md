@@ -7,7 +7,7 @@
 | Slug | `performant-post-expiry` (free on WordPress.org: yes, the plugin URL redirected to search, checked 2026-12-25; recheck before submission) |
 | Status | draft |
 | Category | site-health-performance |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-26 |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`). No store plugin is needed: a store's products are supported when one is active (its floor is in that file) |
 | Research | factory `research/performant-post-expiry.md` (figures of 2026-12-25) |
 | Taste and defaults | factory [`design-guidance.md`](https://github.com/Performant-Web/factory/blob/main/design-guidance.md) |
@@ -63,6 +63,8 @@ Public facts from WordPress.org (API and plugin pages, read 2026-12-25 for the r
 | Visual workflows and sample workflows | not doing (design-guidance 5: one job) | §7 |
 | Email notices on expiry | later | §7 |
 | Quick edit and bulk edit of the date | later; its free version has them (readme read 2026-12-26, §15, 2) | §7 |
+| Quick edit of the date (**v0.2**) | v0.2 | F10 |
+| Bulk edit of the date (**v0.2**) | v0.2 | F11 |
 
 ## 5. Search keywords
 
@@ -101,6 +103,14 @@ How these were chosen: the words the research file found people type ("post expi
 | A note on the screen about WP-Cron needing visits, with the real-cron setup steps | yes |
 | Post types to offer the field on (any public type) | yes |
 | Times stored in UTC, shown in the site zone | yes |
+
+**In v0.2** (written from the **later** rows of §4; v0.2 issues do not wait for a v0.1 release):
+
+| Capability | In v0.2 |
+| --- | --- |
+| **v0.2** Quick edit of the expiry date, time and action on the post list | yes |
+| **v0.2** Bulk edit: set one date and action on the ticked items, or clear their dates | yes |
+| **v0.2** Email notices on expiry | not written here: it sends email (see the PR's "Decisions for Mike") |
 
 **Not doing (v1), and why:** deleting or trashing (§6, 1); changing categories, tags or stickiness; redirects on expiry (a Redirects plugin does that); emails to the author; quick and bulk edit of dates; repeating or re-publishing on a date; a column on post lists; workflows; a dashboard widget or any notice outside our screens (design-guidance 6).
 
@@ -167,6 +177,25 @@ How these were chosen: the words the research file found people type ("post expi
    - [ ] Given reactivation with overdue items, then they are marked overdue on the list and run on the next request, as for a late cron.
    - [ ] Given uninstall with "Keep expiry dates and history when the plugin is deleted" unticked, then all `_perfexpiry_*` meta, options and the event are removed; ticked, they stay. Statuses already changed stay changed.
 
+10. **F10. Quick edit the date (v0.2).** Posts list → Quick Edit on a row → "Unpublish on a date", date and time, Draft or Private → Update.
+   - [ ] Given a published post in a ticked type, when the editor opens Quick Edit, then the row shows the stored date in site time (or an unticked box when none), with the same wording as F1 for Draft and Private (product default Private).
+   - [ ] Given a date, an action and Update, then the meta is stored exactly as in F1 (same Validator, same `NextDue` update), and the row's other fields are saved by WordPress as it always does.
+   - [ ] Given a time in the past, or a time that does not exist in the site zone, then the expiry is refused with the F1 message, nothing is stored, and the rest of the quick edit saves.
+   - [ ] Given the item is the front page, posts page or a WooCommerce shop page, then Quick Edit does not set a date; the field says "This page needs a confirmation. Set its date in the editor." (the tick of F2 is given only in the editor).
+   - [ ] Given a type not ticked in F7, a user without `edit_post` for the item, or a missing or bad nonce, then no field is shown and nothing is written.
+   - [ ] Given the box is unticked and saved, then both meta keys are removed and the item leaves the waiting list.
+   - [ ] Given a status other than published (draft, pending, private, scheduled), then the field is not shown. A scheduled post gets its date in the editor, where the after-publish check is shown.
+
+11. **F11. Bulk edit the date (v0.2).** Posts list → tick items → Bulk actions: Edit → Apply → "Post Expiry": "No change" (default), "Set a date" or "Clear the date" → Update.
+   - [ ] Given "No change", then no expiry meta of any item is touched.
+   - [ ] Given "Set a date", a future time and an action, then every ticked published item that passes the F1 checks gets the date and action, and the screen reports "Expiry set on 7 items. Skipped 2: 1 is the front page (set it in the editor), 1 is not published."
+   - [ ] Given a past time or a time that does not exist in the site zone, then nothing is set on any item and the refusal text of F1 is shown; the rest of the bulk edit saves.
+   - [ ] Given an item the user cannot `edit_post`, an item of a type not ticked in F7, or a front, posts or shop page, then that item is skipped and counted with its reason; a skip never stops the others.
+   - [ ] Given "Clear the date", then both meta keys are removed from every ticked item that has them, and the report names the count.
+   - [ ] Given a product among the ticked items and no action chosen, then its action is Private and the others' Draft; the choice shows the F1 wording.
+   - [ ] Given one bulk edit over any number of items, then the date is stored in one pass and `perfexpiry_next_due` is recomputed once (§10).
+   - [ ] Given a missing or bad nonce, or a user without `edit_others_posts` for a ticked item, then nothing is written for it.
+
 ## 9. Design
 
 **Components** (thin plugin, fat core: C1 bootstrap, C2 settings, C3 admin UI kit, C4 REST base and C12 lifecycle come from the core and are not listed):
@@ -191,6 +220,8 @@ How these were chosen: the words the research file found people type ("post expi
 | 16 | `Rest\Routes` (with `Rest\WaitingQuery`, the Waiting list query: one page of ids and one count, posts and meta primed in bulk) | List, cancel, run now, undo, settings | C4, all services |
 | 17 | `Lifecycle\Uninstaller` | Registers meta keys, options and the event with C12 | C12 |
 | 18 | `Privacy\Handlers` | Personal-data exporter and eraser (id `performant-post-expiry`) for the setter's user id, and the suggested privacy-policy text (§13) | History, MetaFields |
+| 19 | `Admin\QuickEdit` (**v0.2**) | The field in the post list's Quick Edit and the small script that fills it from the row's hidden data; saves through the Validator on `save_post` | Validator, SpecialPages, NextDue |
+| 20 | `Admin\BulkEdit` (**v0.2**) | The "Post Expiry" choice in Bulk Edit; applies it per item through the Validator, counts and reports skips, one `NextDue` recompute | Validator, SpecialPages, NextDue |
 
 **Data.**
 
@@ -233,6 +264,7 @@ The waiting list reads `_perfexpiry_at` with a meta query, paginated. The only a
 | `src/Log/*`, `src/Undo/*` | F6 | editor, administrator, shop_manager |
 | `src/Admin/*`, `src/Rest/*` | F5, F6, F7 | editor, administrator, shop_manager, author (refused) |
 | `src/Lifecycle/*` | F9 | administrator |
+| `src/Admin/QuickEdit*`, `src/Admin/BulkEdit*` (**v0.2**) | F10, F11 | editor, administrator, shop_manager, author (own posts only) |
 
 ## 10. Performance budget
 
@@ -243,6 +275,8 @@ The waiting list reads `_perfexpiry_at` with a meta query, paginated. The only a
 | Saving a post with an expiry | at most 3 queries of ours beyond core's save (the `MIN` and the cron event) | a test on save |
 | Our Waiting screen | at most 8 queries (9 on multisite, which reads the network's plugin and theme options) and 300 ms with 10,000 waiting items, Copy diagnostics included (starting point) | PHPUnit and the nightly large fixture |
 | The editor | 0 extra queries (meta is loaded with the post); script only on edit screens of ticked types | a test on the edit screen |
+| **v0.2** Post list screens of ticked types | the row's hidden date comes from the meta the list already primes: 0 extra queries; our script only on `edit.php` of a ticked type, none elsewhere | a test on the list screen |
+| **v0.2** Bulk edit of 100 items | at most 3 queries of ours beyond core's per-item save, plus one `MIN` and one cron update for the whole batch | a test with 100 items |
 
 ## 11. Compatibility
 
@@ -275,6 +309,11 @@ The waiting list reads `_perfexpiry_at` with a meta query, paginated. The only a
 | F5 | Playwright `waiting-list` | list, overdue, run now, cancel, empty, no permission |
 | F1, F8 | PHPUnit `time-zones` | a skipped hour, a repeated hour, a zone change, a half-hour offset |
 | F9 | PHPUnit `uninstall` | removed or kept per box; deactivation removes only the event |
+| **v0.2** F10 | PHPUnit `quick-edit` | date and action stored as in F1; past, special-page, unticked-type, no-capability and bad-nonce refused; unticking removes the meta |
+| **v0.2** F10 | Playwright `quick-edit` | the row shows the stored date; saving a new one updates the Waiting list; the field is absent on a draft |
+| **v0.2** F11 | PHPUnit `bulk-edit` | set, clear and no-change; skips for special pages, drafts, no capability and unticked types are counted; a past time sets nothing; `next_due` recomputed once |
+| **v0.2** F11 | Playwright `bulk-edit` | tick three posts and a page, set a date, read the report, see them on the Waiting list; clear them |
+| **v0.2** F10, F11, §10 | PHPUnit `list-screen-budget` | +0 queries on the post list and the budget for 100 items hold |
 
 Edge cases to test: an item set to expire one minute ahead and saved twice; the expiry removed while a batch is running; 10,000 waiting items; a post with password protection; a sticky post; a product variation's parent; a page that is a parent of other pages (children stay as they are); a site whose zone is UTC; multisite with two sites due at once; WooCommerce deactivated with products waiting (they still run; the shop-page guard falls back to the stored confirmation).
 
