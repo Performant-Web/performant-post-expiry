@@ -12,8 +12,8 @@ const MENTIONS = /post expiry|performant/i;
 // v0.2 (SPEC F10, F11, §10): the post list of an offered type carries the Quick Edit and Bulk Edit fieldsets, their
 // script and each row's hidden values. They are inert until Quick Edit or Bulk Edit is opened and print no notice, so
 // they are the only elements of ours allowed outside our screen, and only on the post list.
-const LIST_EDIT = /^(perfexpiry-list-edit-js|perfexpiry-quick-template|perfexpiry-bulk-template)$/;
-const LIST_EDIT_CLASS = /^perfexpiry_(on|date|time|action|role)$/;
+const LIST_EDIT = /^(perfexpiry-list-edit-js|perfexpiry-quick-template|perfexpiry-bulk-template|perfexpiry_bulk_nonce)$/;
+const LIST_EDIT_CLASS = /^perfexpiry_(on|date|time|action|role)$|(^|\s)perfexpiry-bulk(-fields)?(\s|$)/;
 
 /** What of ours is on the current screen, one line each. */
 async function oursOnScreen( page: Page ): Promise< string[] > {
