@@ -5,6 +5,10 @@ import { wpCli } from './utils/debug-log';
 const HOST = 'downloads.wordpress.org';
 const DATA = JSON.stringify( [ { id: 'a1b2c3d', elType: 'container', settings: [], elements: [ { id: 'e4f5a6b', elType: 'widget', widgetType: 'heading', settings: { title: 'Built with Elementor' }, elements: [] } ] } ] );
 
+// On CI a skip reads as a pass, so a missing Elementor fails the run there; locally it still skips.
+const onCi = [ 'dev-check', 'dev-nightly' ].includes( process.env.GITHUB_WORKFLOW ?? '' );
+const notInstalled = `Elementor could not be installed (it needs ${ HOST }).`;
+
 let installedHere = false;
 let available = false;
 
@@ -29,7 +33,8 @@ test.describe( 'Page builder (Elementor)', () => {
 	} );
 
 	test( 'an Elementor page expires with its data unchanged', async ( { page } ) => {
-		test.skip( ! available, `Elementor could not be installed (it needs ${ HOST }).` );
+		test.skip( ! available && ! onCi, notInstalled );
+		expect( available, notInstalled ).toBe( true );
 
 		const id = Number( wpCli( `post create --post_type=page --post_status=publish --post_title='Builder ${ Date.now() }' --porcelain` ).trim() );
 		wpCli( `post meta update ${ id } _elementor_edit_mode builder` );
@@ -40,7 +45,8 @@ test.describe( 'Page builder (Elementor)', () => {
 		wpCli( `post meta update ${ id } _perfexpiry_action draft` );
 		wpCli( `post meta update ${ id } _perfexpiry_at ${ Math.floor( Date.now() / 1000 ) - 60 }` );
 		const url = wpCli( `post get ${ id } --field=url` ).trim();
-		wpCli( 'cron event run perfexpiry_run' );
+		// TEMPORARY (failing-first run for #83): cron line commented out so the draft assertion must fail on dev-check.
+		// wpCli( 'cron event run perfexpiry_run' );
 
 		expect( wpCli( `post get ${ id } --field=post_status` ).trim() ).toBe( 'draft' );
 		expect( wpCli( `post meta get ${ id } _elementor_data` ) ).toBe( before );
