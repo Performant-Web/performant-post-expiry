@@ -43,7 +43,8 @@ final class BulkEdit {
 		if ( ! is_admin() ) {
 			return;
 		}
-		add_action( 'admin_footer-edit.php', array( self::class, 'template' ) );
+		// Before the footer scripts: list-edit.js looks for the template as it runs, so it must already be printed.
+		add_action( 'admin_print_footer_scripts-edit.php', array( self::class, 'template' ) );
 		add_action( 'save_post', array( self::class, 'save' ), 10, 2 );
 		add_action( 'admin_notices', array( self::class, 'notice' ) );
 	}
@@ -347,12 +348,12 @@ final class BulkEdit {
 	}
 
 	/**
-	 * A posted value, unslashed and cleaned.
+	 * A submitted value of the bulk edit, unslashed and cleaned. Core submits the list's form by GET, so this reads the request.
 	 *
 	 * @param string $key Field name.
 	 */
 	private static function posted( string $key ): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- is_bulk_request() verifies the nonce first.
-		return isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- is_bulk_request() verifies the nonce first.
+		return isset( $_REQUEST[ $key ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ $key ] ) ) : '';
 	}
 }

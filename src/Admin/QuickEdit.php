@@ -37,7 +37,8 @@ final class QuickEdit {
 			return;
 		}
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-		add_action( 'admin_footer-edit.php', array( self::class, 'template' ) );
+		// Before the footer scripts: list-edit.js looks for the template as it runs, so it must already be printed.
+		add_action( 'admin_print_footer_scripts-edit.php', array( self::class, 'template' ) );
 		add_action( 'add_inline_data', array( self::class, 'inline_data' ) );
 		add_action( 'save_post', array( self::class, 'save' ), 10, 2 );
 	}
