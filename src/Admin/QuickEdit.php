@@ -51,14 +51,32 @@ final class QuickEdit {
 	 * @param string $action  draft, private, or empty for the type's default.
 	 */
 	public static function store( int $post_id, int $at, string $action ): void {
-		$post = get_post( $post_id );
 		if ( $post_id < 1 ) {
 			return;
 		}
-		update_post_meta( $post_id, MetaFields::AT, $at );
-		update_post_meta( $post_id, MetaFields::ACTION, '' === $action && $post ? Validator::default_action( $post->post_type ) : $action );
-		update_post_meta( $post_id, MetaFields::SET_BY, get_current_user_id() );
-		delete_post_meta( $post_id, MetaFields::CONFIRMED );
+		$post = get_post( $post_id );
+		if ( '' === $action && $post ) {
+			$action = Validator::default_action( $post->post_type );
+		}
+		self::delete_rows( $post_id );
+		// Three rows in one statement: the meta API costs a lookup and a write per key, over the Bulk Edit budget (SPEC §10).
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one statement is the point; the budget needs it.
+		$wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->postmeta} ( post_id, meta_key, meta_value ) VALUES ( %d, %s, %s ), ( %d, %s, %s ), ( %d, %s, %s )",
+				$post_id,
+				MetaFields::AT,
+				(string) $at,
+				$post_id,
+				MetaFields::ACTION,
+				$action,
+				$post_id,
+				MetaFields::SET_BY,
+				(string) get_current_user_id()
+			)
+		);
+		self::fire_meta_hooks( $post_id, (string) $at );
 	}
 
 	/**
@@ -70,9 +88,46 @@ final class QuickEdit {
 		if ( $post_id < 1 ) {
 			return;
 		}
-		foreach ( array( MetaFields::AT, MetaFields::ACTION, MetaFields::CONFIRMED, MetaFields::SET_BY ) as $key ) {
-			delete_post_meta( $post_id, $key );
+		self::delete_rows( $post_id );
+		self::fire_meta_hooks( $post_id, '' );
+	}
+
+	/**
+	 * Remove the expiry keys of one post in one statement.
+	 *
+	 * @param int $post_id Post id.
+	 */
+	private static function delete_rows( int $post_id ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one statement is the point; the budget needs it.
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key IN ( %s, %s, %s, %s )",
+				$post_id,
+				MetaFields::AT,
+				MetaFields::ACTION,
+				MetaFields::CONFIRMED,
+				MetaFields::SET_BY
+			)
+		);
+		wp_cache_delete( $post_id, 'post_meta' );
+	}
+
+	/**
+	 * Fire the meta hooks the meta API would have fired, so NextDue recomputes and Expirer clears a refusal. The meta id
+	 * is not used by those listeners, so 0 stands in for it.
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $at      The stored time, or empty when the expiry was removed.
+	 */
+	private static function fire_meta_hooks( int $post_id, string $at ): void {
+		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's meta hooks, fired so their listeners run.
+		if ( '' !== $at ) {
+			do_action( 'updated_post_meta', 0, $post_id, MetaFields::AT, $at );
+		} else {
+			do_action( 'deleted_post_meta', array(), $post_id, MetaFields::AT, '' );
 		}
+		// phpcs:enable
 	}
 
 	/**
