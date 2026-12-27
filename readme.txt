@@ -13,7 +13,7 @@ Set a date on a post, page or product and it goes back to draft or private on th
 
 Performant Post Expiry takes a post, page or product offline on a date you choose. On that date it changes the status to draft or private and nothing else. It never deletes or trashes anything, and it never changes the content, slug, dates, prices or stock.
 
-You set an expiry in the editor, in the Publish box (classic editor) or the document settings (block editor). Each item then shows in Tools → Post Expiry:
+You set an expiry in the editor, in the Publish box (classic editor) or the document settings (block editor). On the posts list you can also set the date, time and action from Quick Edit, and set or clear the date on many items at once from Bulk Edit. Special pages are set in the editor. Each item then shows in Tools → Post Expiry:
 
 * Waiting: what is set to expire, what is overdue, with Run overdue now and Cancel.
 * History: every expiry the plugin ran, with Undo to put back the status it had before, as long as nobody changed the status since.
@@ -49,6 +49,24 @@ These are the messages you may see when you set or change an expiry, word for wo
 * "This is your front page. Visitors to your home page will see your latest posts or an error after this date." Setting an expiry on the front page asks you to confirm it first. Tick "Yes, take my front page off on this date" to set it.
 * "This is now your front page; confirm in the editor" The item is the front page, so the expiry is not saved until you confirm it in the editor.
 * "The status changed since (now Published)." You tried to undo an expiry, but someone changed the status after it ran. Nothing was changed. The label in brackets is the status the item has now.
+
+= Can I set expiry dates on many posts at once? =
+
+Yes. On the posts list, select the items, choose Bulk actions → Edit → Apply, then set "Post Expiry" to "Set a date" or "Clear the date", enter the date and time, and choose Draft or Private under "Then". Update to apply it to all the selected items.
+
+Items that cannot take the change are left alone, and the list says why, for example:
+
+"Skipped 1: 1 is the front page (set it in the editor)."
+
+Set those items in the editor.
+
+= Why can't I set a date on my front page from Quick Edit? =
+
+The front page, the posts page and WooCommerce's shop, cart, checkout and my-account pages need a confirmation before an expiry is set on them. Quick Edit turns its fields off for these pages and shows this message in the row:
+
+"This page needs a confirmation. Set its date in the editor."
+
+Open the item in the editor to set its date there.
 
 = After I pressed Update on an expired post, it came back. What now? =
 
