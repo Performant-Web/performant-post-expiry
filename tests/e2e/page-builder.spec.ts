@@ -43,7 +43,9 @@ test.describe( 'Page builder (Elementor)', () => {
 		expect( before ).toContain( 'Built with Elementor' );
 
 		wpCli( `post meta update ${ id } _perfexpiry_action draft` );
-		wpCli( `post meta update ${ id } _perfexpiry_at ${ Math.floor( Date.now() / 1000 ) - 60 }` );
+		// TEMPORARY (failing-first run for #83): due in the future, so nothing expires and the draft assertion must fail.
+		// The plugin also checks on every WP-CLI request (RequestCheck), so the cron line alone did not make it fail.
+		wpCli( `post meta update ${ id } _perfexpiry_at ${ Math.floor( Date.now() / 1000 ) + 3600 }` );
 		const url = wpCli( `post get ${ id } --field=url` ).trim();
 		// TEMPORARY (failing-first run for #83): cron line commented out so the draft assertion must fail on dev-check.
 		// wpCli( 'cron event run perfexpiry_run' );
