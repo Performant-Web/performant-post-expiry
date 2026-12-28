@@ -103,12 +103,28 @@ class QuickEditTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'nearest valid time', $this->row_values( $id ) );
 	}
 
-	public function test_the_front_page_stores_nothing() {
-		$id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+	public function test_the_front_page_and_posts_page_store_nothing_while_an_ordinary_page_stores() {
+		update_option( 'perfexpiry_post_types', array( 'post', 'page' ) );
 		update_option( 'show_on_front', 'page' );
-		update_option( 'page_on_front', $id );
-		$this->quick_save( $id, $this->fields() );
-		$this->assertSame( '', get_post_meta( $id, '_perfexpiry_at', true ) );
+		$front    = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$posts    = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$ordinary = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		update_option( 'page_on_front', $front );
+		update_option( 'page_for_posts', $posts );
+
+		// The same posted fields are used for all three, so only the special-page guard can make the difference.
+		foreach ( array( $front, $posts ) as $id ) {
+			$this->quick_save( $id, $this->fields() );
+			$this->assertSame( '', get_post_meta( $id, '_perfexpiry_at', true ) );
+			$this->assertSame( '', get_post_meta( $id, '_perfexpiry_action', true ) );
+			$this->assertSame( '', get_post_meta( $id, '_perfexpiry_set_by', true ) );
+			$this->assertSame( '', get_post_meta( $id, '_perfexpiry_confirmed', true ) );
+			// Validator would refuse these with a tick-box message; the special-page guard stops before it, so the row has none.
+			$this->assertStringNotContainsString( 'to set this date', $this->row_values( $id ) );
+		}
+		$this->quick_save( $ordinary, $this->fields() );
+		$this->assertNotSame( '', get_post_meta( $ordinary, '_perfexpiry_at', true ) );
+		$this->assertSame( 'draft', get_post_meta( $ordinary, '_perfexpiry_action', true ) );
 	}
 
 	public function test_unticked_type_no_capability_bad_nonce_and_draft_store_nothing() {
