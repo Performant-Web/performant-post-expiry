@@ -40,7 +40,7 @@ class ListScreenBudgetTest extends WP_UnitTestCase {
 		$_GET     = array();
 		$_POST    = array();
 		$_REQUEST = array();
-		BulkEdit::redirect( '' );
+		BulkEdit::reset();
 		// Put back what a test took out; add_action() ignores a callback that is already there.
 		add_action( 'add_inline_data', array( QuickEdit::class, 'inline_data' ) );
 		delete_option( 'perfexpiry_post_types' );
@@ -132,7 +132,7 @@ class ListScreenBudgetTest extends WP_UnitTestCase {
 		$used     = $wpdb->num_queries - $before;
 		$_POST    = array();
 		$_REQUEST = array();
-		BulkEdit::redirect( '' );
+		BulkEdit::reset();
 		return $used;
 	}
 

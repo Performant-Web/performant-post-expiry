@@ -221,7 +221,7 @@ How these were chosen: the words the research file found people type ("post expi
 | 17 | `Lifecycle\Uninstaller` | Registers meta keys, options and the event with C12 | C12 |
 | 18 | `Privacy\Handlers` | Personal-data exporter and eraser (id `performant-post-expiry`) for the setter's user id, and the suggested privacy-policy text (§13) | History, MetaFields |
 | 19 | `Admin\QuickEdit` (**v0.2**) | The field in the post list's Quick Edit and the small script that fills it from the row's hidden data; saves through the Validator on `save_post` | Validator, SpecialPages, NextDue |
-| 20 | `Admin\BulkEdit` (**v0.2**) | The "Post Expiry" choice in Bulk Edit; applies it per item through the Validator, counts and reports skips, one `NextDue` recompute | Validator, SpecialPages, NextDue |
+| 20 | `Admin\BulkEdit` (with `Admin\BulkEditReport`, the report notice) (**v0.2**) | The "Post Expiry" choice in Bulk Edit; applies it per item through the Validator, counts and reports skips, one `NextDue` recompute | Validator, SpecialPages, NextDue |
 
 **Data.**
 
