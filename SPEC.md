@@ -7,7 +7,7 @@
 | Slug | `performant-post-expiry` (free on WordPress.org: yes, the plugin URL redirected to search, checked 2026-12-25; recheck before submission) |
 | Status | draft |
 | Category | site-health-performance |
-| Last updated | 2026-12-26 |
+| Last updated | 2026-12-29 |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`). No store plugin is needed: a store's products are supported when one is active (its floor is in that file) |
 | Research | factory `research/performant-post-expiry.md` (figures of 2026-12-25) |
 | Taste and defaults | factory [`design-guidance.md`](https://github.com/Performant-Web/factory/blob/main/design-guidance.md) |
@@ -112,7 +112,7 @@ How these were chosen: the words the research file found people type ("post expi
 | **v0.2** Bulk edit: set one date and action on the ticked items, or clear their dates | yes |
 | **v0.2** Email notices on expiry | not written here: it sends email (see the PR's "Decisions for Mike") |
 
-**Not doing (v1), and why:** deleting or trashing (§6, 1); changing categories, tags or stickiness; redirects on expiry (a Redirects plugin does that); emails to the author; quick and bulk edit of dates; repeating or re-publishing on a date; a column on post lists; workflows; a dashboard widget or any notice outside our screens (design-guidance 6).
+**Not doing (v1), and why:** deleting or trashing (§6, 1); changing categories, tags or stickiness; redirects on expiry (a Redirects plugin does that); emails to the author; repeating or re-publishing on a date; a column on post lists; workflows; a dashboard widget or any notice outside our screens (design-guidance 6).
 
 ## 8. User flows and acceptance criteria
 
@@ -283,7 +283,7 @@ The waiting list reads `_perfexpiry_at` with a meta query, paginated. The autolo
 - Versions: `research/PRODUCTION_PROFILE.md` floors and matrix; WooCommerce not required.
 - Runs alongside: the conflict set, a page cache plugin (purge on status change, §9 Caches), SEO plugins (a drafted page leaves their sitemaps by their own rules), page builders (Elementor and others store content in meta; we change only status, so their pages expire like any other; checked in e2e with one builder, §15, 5), duplicate-post plugins (a copy may carry `_perfexpiry_*`; the copy's own date then applies, and the edge case is tested).
 - Multisite: per site; each site has its own options, meta and event; no network screen. Network activation works per site.
-- Block editor and classic editor: both. Quick edit, bulk edit, shortcodes and widgets: not used.
+- Block editor and classic editor: both. Quick edit and bulk edit: the date, time and action (v0.2, F10 and F11). Shortcodes and widgets: not used.
 - WooCommerce products: HPOS and block checkout are unaffected (we change product post status only); declare HPOS compatible. Variations are not offered (their parent is).
 - A nightly job runs the suite against the newest WordPress and WooCommerce.
 
