@@ -37,7 +37,7 @@ test.describe( 'Quick edit of the expiry', () => {
 		const stamp = Date.now();
 		const title = `Quick ${ stamp } edit`;
 		const id = newPost( title, 'publish' );
-		const first = Math.floor( Date.now() / 1000 ) + 3 * 86400;
+		const first = Number( wpCli( "eval 'echo time();'" ).trim() ) + 3 * 86400;
 		wpCli( `post meta update ${ id } _perfexpiry_action draft` );
 		wpCli( `post meta update ${ id } _perfexpiry_at ${ first }` );
 		const shown = localParts( first );
