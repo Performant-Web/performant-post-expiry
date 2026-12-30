@@ -106,7 +106,7 @@ This plugin makes no outside requests.
 == Changelog ==
 
 = 0.1.0 =
-* Privacy: personal-data exporter and eraser for the stored setter user ID, and suggested privacy-policy text.
+* Privacy: personal-data exporter and eraser for the stored setter user ID and the expiry email address (erasing the address turns the email off), and suggested privacy-policy text.
 * Copy diagnostics on the Waiting tab and in Site Health → Info.
 * In development.
 * Declares compatibility with WooCommerce's custom order tables (HPOS) and cart/checkout blocks.

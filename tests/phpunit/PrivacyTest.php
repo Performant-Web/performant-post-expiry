@@ -89,6 +89,8 @@ class PrivacyTest extends WP_UnitTestCase {
 
 	public function tear_down() {
 		delete_option( History::OPTION );
+		delete_option( 'perfexpiry_notify' );
+		delete_option( 'perfexpiry_notify_address' );
 		remove_all_filters( 'pre_http_request' );
 		parent::tear_down();
 	}
@@ -211,6 +213,93 @@ class PrivacyTest extends WP_UnitTestCase {
 
 		$this->assertContains( 'Performant Post Expiry', $names );
 		$policy = $policies[ array_search( 'Performant Post Expiry', $names, true ) ];
-		$this->assertStringContainsString( 'It sends nothing off the site.', $policy['policy_text'] );
+		$this->assertSame(
+			wp_kses_post( wpautop( 'Performant Post Expiry stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. It sends nothing to its makers. If the site owner turns on the expiry email, it goes only to the address they set.', false ) ),
+			$policy['policy_text']
+		);
+	}
+
+	private function store_address(): void {
+		update_option( 'perfexpiry_notify_address', 'owner@example.com', false );
+		update_option( 'perfexpiry_notify', 'on', false );
+	}
+
+	public function test_export_of_the_expiry_email_address_on_page_one_only() {
+		$this->store_address();
+
+		$first  = Handlers::export( 'Owner@Example.com ', 1 );
+		$second = Handlers::export( 'Owner@Example.com', 2 );
+
+		$this->assertTrue( $first['done'] );
+		$this->assertCount( 1, $first['data'] );
+		$item = $first['data'][0];
+		$this->assertSame( 'perfexpiry-email', $item['group_id'] );
+		$this->assertSame( 'Post expiry email', $item['group_label'] );
+		$this->assertSame(
+			array(
+				array(
+					'name'  => 'Expiry email address',
+					'value' => 'owner@example.com',
+				),
+				array(
+					'name'  => 'Expiry email',
+					'value' => 'On',
+				),
+			),
+			$item['data']
+		);
+		$this->assertSame(
+			array(
+				'data' => array(),
+				'done' => true,
+			),
+			$second
+		);
+	}
+
+	public function test_export_puts_the_address_before_the_users_history_when_both_match() {
+		update_option( 'perfexpiry_notify_address', 'a@example.org', false );
+
+		$export = Handlers::export( 'a@example.org', 1 );
+
+		$this->assertTrue( $export['done'] );
+		$this->assertCount( 3, $export['data'] );
+		$this->assertSame( 'perfexpiry-email', $export['data'][0]['group_id'] );
+		$this->assertSame( 'Off', $export['data'][0]['data'][1]['value'] );
+		$this->assertSame( 'perfexpiry-history', $export['data'][1]['group_id'] );
+	}
+
+	public function test_erase_of_the_expiry_email_address_removes_it_and_turns_the_email_off() {
+		$this->store_address();
+
+		$result = Handlers::erase( ' OWNER@example.com' );
+
+		$this->assertTrue( $result['items_removed'] );
+		$this->assertFalse( $result['items_retained'] );
+		$this->assertSame( array( 'The expiry email address was removed and the expiry email turned off.' ), $result['messages'] );
+		$this->assertTrue( $result['done'] );
+		$this->assertFalse( get_option( 'perfexpiry_notify_address' ) );
+		$this->assertSame( 'off', get_option( 'perfexpiry_notify' ) );
+	}
+
+	public function test_another_email_leaves_the_expiry_email_options_untouched() {
+		$this->store_address();
+
+		$this->assertSame( array(), Handlers::export( 'other@example.com', 1 )['data'] );
+		$this->assertFalse( Handlers::erase( 'other@example.com' )['items_removed'] );
+		$this->assertCount( 2, Handlers::export( 'a@example.org', 1 )['data'] );
+		Handlers::erase( 'a@example.org' );
+
+		$this->assertSame( 'owner@example.com', get_option( 'perfexpiry_notify_address' ) );
+		$this->assertSame( 'on', get_option( 'perfexpiry_notify' ) );
+	}
+
+	public function test_with_no_address_stored_nothing_of_the_email_is_exported_or_erased() {
+		update_option( 'perfexpiry_notify', 'on', false );
+		$admin = (string) get_option( 'admin_email' );
+
+		$this->assertSame( array(), Handlers::export( $admin, 1 )['data'] );
+		$this->assertSame( array(), Handlers::erase( $admin )['messages'] );
+		$this->assertSame( 'on', get_option( 'perfexpiry_notify' ) );
 	}
 }
