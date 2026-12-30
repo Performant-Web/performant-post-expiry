@@ -23,8 +23,10 @@ use WP_REST_Response;
  */
 final class Routes {
 
-	public const NAMESPACE = 'performant-post-expiry/v1';
-	public const KEEP_DATA = 'perfexpiry_keep_data';
+	public const NAMESPACE      = 'performant-post-expiry/v1';
+	public const KEEP_DATA      = 'perfexpiry_keep_data';
+	public const NOTIFY         = 'perfexpiry_notify';
+	public const NOTIFY_ADDRESS = 'perfexpiry_notify_address';
 
 	/**
 	 * Hook the registration; the routes cost nothing outside REST requests.
@@ -55,11 +57,13 @@ final class Routes {
 			'settings',
 			'can_settings',
 			array(
-				'post_types' => array(
+				'post_types'     => array(
 					'type'  => 'array',
 					'items' => array( 'type' => 'string' ),
 				),
-				'keep_data'  => array( 'type' => 'boolean' ),
+				'keep_data'      => array( 'type' => 'boolean' ),
+				'notify'         => array( 'type' => 'boolean' ),
+				'notify_address' => array( 'type' => 'string' ),
 			)
 		);
 	}
@@ -206,22 +210,41 @@ final class Routes {
 	}
 
 	/**
-	 * POST /settings: the ticked post types and the keep-data box.
+	 * POST /settings: the ticked post types, the keep-data box and the expiry email box and address.
+	 * The address is checked first, so a bad one saves nothing.
 	 *
 	 * @param WP_REST_Request $request The request.
+	 * @return WP_REST_Response|WP_Error
 	 */
-	public static function settings( WP_REST_Request $request ): WP_REST_Response {
+	public static function settings( WP_REST_Request $request ) {
+		$address = null;
+		if ( null !== $request['notify_address'] ) {
+			$address = sanitize_email( trim( (string) $request['notify_address'] ) );
+			if ( '' !== trim( (string) $request['notify_address'] ) && ! is_email( $address ) ) {
+				return new WP_Error( 'perfexpiry_bad_email', __( 'Enter a valid email address.', 'performant-post-expiry' ), array( 'status' => 400 ) );
+			}
+		}
 		if ( is_array( $request['post_types'] ) ) {
 			PostTypes::save( $request['post_types'] );
 		}
 		if ( null !== $request['keep_data'] ) {
 			update_option( self::KEEP_DATA, $request['keep_data'] ? 1 : 0, false );
 		}
+		if ( null !== $request['notify'] ) {
+			update_option( self::NOTIFY, $request['notify'] ? 'on' : 'off', false );
+		}
+		if ( '' === $address ) {
+			delete_option( self::NOTIFY_ADDRESS );
+		} elseif ( null !== $address ) {
+			update_option( self::NOTIFY_ADDRESS, $address, false );
+		}
 
 		return new WP_REST_Response(
 			array(
-				'post_types' => PostTypes::offered(),
-				'keep_data'  => (bool) get_option( self::KEEP_DATA, 0 ),
+				'post_types'     => PostTypes::offered(),
+				'keep_data'      => (bool) get_option( self::KEEP_DATA, 0 ),
+				'notify'         => 'on' === get_option( self::NOTIFY, 'off' ),
+				'notify_address' => (string) get_option( self::NOTIFY_ADDRESS, '' ),
 			)
 		);
 	}

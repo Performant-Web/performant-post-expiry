@@ -8,6 +8,7 @@
 namespace Performant\PostExpiry\Tests;
 
 use Performant\PostExpiry\Log\History;
+use Performant\PostExpiry\Rest\Routes;
 use Performant\PostExpiry\Run\BatchRunner;
 use Performant\PostExpiry\Run\Lock;
 use Performant\PostExpiry\Schedule\NextDue;
@@ -212,5 +213,67 @@ class RestRoutesTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'page' ), $data['post_types'] );
 		$this->assertTrue( $data['keep_data'] );
 		$this->assertSame( 400, $this->call( 'POST', '/settings', array( 'post_types' => array( array( 1 ) ) ) )->get_status() );
+	}
+
+	public function test_settings_stores_notify_and_address_without_autoload() {
+		global $wpdb;
+		$this->as_role( 'administrator' );
+		$params = array(
+			'notify'         => true,
+			'notify_address' => ' me@example.com ',
+		);
+		$data   = $this->call( 'POST', '/settings', $params )->get_data();
+
+		$this->assertTrue( $data['notify'] );
+		$this->assertSame( 'me@example.com', $data['notify_address'] );
+		$this->assertSame( 'on', get_option( Routes::NOTIFY ) );
+		foreach ( array( Routes::NOTIFY, Routes::NOTIFY_ADDRESS ) as $name ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- reads the autoload flag, which no API exposes.
+			$this->assertContains( $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $name ) ), array( 'no', 'off' ) );
+		}
+	}
+
+	public function test_a_bad_address_is_refused_and_nothing_is_saved() {
+		$this->as_role( 'administrator' );
+		update_option( Routes::KEEP_DATA, 0 );
+		$response = $this->call(
+			'POST',
+			'/settings',
+			array(
+				'post_types'     => array( 'page' ),
+				'keep_data'      => true,
+				'notify'         => true,
+				'notify_address' => 'not-an-email',
+			)
+		);
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'perfexpiry_bad_email', $response->get_data()['code'] );
+		$this->assertSame( 'Enter a valid email address.', $response->get_data()['message'] );
+		$this->assertSame( 0, (int) get_option( Routes::KEEP_DATA ) );
+		$this->assertFalse( get_option( Routes::NOTIFY, false ) );
+		$this->assertFalse( get_option( Routes::NOTIFY_ADDRESS, false ) );
+		$this->assertFalse( get_option( 'perfexpiry_post_types', false ) );
+	}
+
+	public function test_an_empty_address_deletes_the_option() {
+		$this->as_role( 'administrator' );
+		update_option( Routes::NOTIFY_ADDRESS, 'me@example.com', false );
+		$data = $this->call( 'POST', '/settings', array( 'notify_address' => '' ) )->get_data();
+
+		$this->assertFalse( get_option( Routes::NOTIFY_ADDRESS, false ) );
+		$this->assertSame( '', $data['notify_address'] );
+		$this->assertFalse( $data['notify'] );
+	}
+
+	public function test_notify_settings_are_refused_without_manage_options() {
+		$this->as_role( 'editor' );
+		$params = array(
+			'notify'         => true,
+			'notify_address' => 'me@example.com',
+		);
+		$this->assertSame( 403, $this->call( 'POST', '/settings', $params )->get_status() );
+		$this->assertFalse( get_option( Routes::NOTIFY, false ) );
+		$this->assertFalse( get_option( Routes::NOTIFY_ADDRESS, false ) );
 	}
 }
