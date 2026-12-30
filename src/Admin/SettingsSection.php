@@ -27,6 +27,7 @@ final class SettingsSection {
 		echo '<section id="perfexpiry-settings" class="perfexpiry-settings" aria-labelledby="perfexpiry-settings-title">';
 		echo '<h2 id="perfexpiry-settings-title">' . esc_html__( 'Offer the expiry on', 'performant-post-expiry' ) . '</h2>';
 		self::render_post_types();
+		self::render_notify();
 		self::render_keep_data();
 		printf(
 			'<p><button type="button" class="button button-primary" id="perfexpiry-settings-save" hidden>%s</button></p>',
@@ -53,6 +54,37 @@ final class SettingsSection {
 		}
 		echo '</fieldset>';
 		echo '<p class="description">' . esc_html__( 'Unticking a type hides the field. Dates already set on it still run; cancel them on the list above.', 'performant-post-expiry' ) . '</p>';
+	}
+
+	/**
+	 * The expiry email box and address (F12). The address stays empty until saved; the admin email is the placeholder.
+	 */
+	private static function render_notify(): void {
+		$admin = (string) get_option( 'admin_email', '' );
+
+		echo '<fieldset><legend>' . esc_html__( 'Email', 'performant-post-expiry' ) . '</legend>';
+		printf(
+			'<p><label><input type="checkbox" name="perfexpiry_notify" value="1"%s disabled> %s</label></p>',
+			checked( 'on' === get_option( Routes::NOTIFY, 'off' ), true, false ),
+			esc_html__( 'Email me when an item expires or is refused', 'performant-post-expiry' )
+		);
+		printf(
+			'<p><label for="perfexpiry-notify-address">%s</label> <input type="email" id="perfexpiry-notify-address" name="perfexpiry_notify_address" value="%s" placeholder="%s" class="regular-text" aria-describedby="perfexpiry-notify-address-help" disabled></p>',
+			esc_html__( 'Send it to', 'performant-post-expiry' ),
+			esc_attr( (string) get_option( Routes::NOTIFY_ADDRESS, '' ) ),
+			esc_attr( $admin )
+		);
+		printf(
+			'<p class="description" id="perfexpiry-notify-address-help">%s</p>',
+			esc_html(
+				sprintf(
+					/* translators: %s: the site's admin email address. */
+					__( "Leave empty to use the site's admin email (%s).", 'performant-post-expiry' ),
+					$admin
+				)
+			)
+		);
+		echo '</fieldset>';
 	}
 
 	/**

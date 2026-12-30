@@ -31,6 +31,8 @@ class SettingsSectionTest extends WP_UnitTestCase {
 		remove_all_filters( 'perfexpiry_cron_disabled' );
 		delete_option( 'perfexpiry_post_types' );
 		delete_option( Routes::KEEP_DATA );
+		delete_option( Routes::NOTIFY );
+		delete_option( Routes::NOTIFY_ADDRESS );
 		unset( $_GET['tab'] );
 		parent::tear_down();
 	}
@@ -143,5 +145,33 @@ class SettingsSectionTest extends WP_UnitTestCase {
 		ExpiryScreen::render();
 		$admin_html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'perfexpiry_keep_data', $admin_html );
+	}
+
+	public function test_the_email_box_is_unticked_on_a_fresh_install_with_the_admin_email_placeholder() {
+		$this->as_role( 'administrator' );
+		$html = $this->render_section();
+
+		$this->assertStringContainsString( 'Email me when an item expires or is refused', $html );
+		$this->assertStringNotContainsString( 'checked', $this->input_tag( $html, 'perfexpiry_notify' ) );
+		$address = $this->input_tag( $html, 'perfexpiry_notify_address' );
+		$this->assertStringContainsString( 'placeholder="' . esc_attr( get_option( 'admin_email' ) ) . '"', $address );
+		$this->assertStringContainsString( 'type="email"', $address );
+		$this->assertStringContainsString( 'disabled', $address );
+		$this->assertStringContainsString( 'Send it to', $html );
+	}
+
+	public function test_the_email_box_shows_what_is_stored() {
+		$this->as_role( 'administrator' );
+		update_option( Routes::NOTIFY, 'on', false );
+		update_option( Routes::NOTIFY_ADDRESS, 'me@example.com', false );
+		$html = $this->render_section();
+
+		$this->assertStringContainsString( self::TICKED, $this->input_tag( $html, 'perfexpiry_notify' ) );
+		$this->assertStringContainsString( 'value="me@example.com"', $this->input_tag( $html, 'perfexpiry_notify_address' ) );
+	}
+
+	public function test_an_editor_sees_no_email_box() {
+		$this->as_role( 'editor' );
+		$this->assertStringNotContainsString( 'perfexpiry_notify', $this->render_section() );
 	}
 }

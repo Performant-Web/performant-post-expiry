@@ -94,11 +94,11 @@
 
 	showRemembered();
 
-	// The settings section: enable its boxes and show Save; Save posts the ticked types and the keep-data box.
+	// The settings section: enable its boxes and show Save; Save posts the ticked types, the keep-data box and the email settings.
 	const settings = document.getElementById( 'perfexpiry-settings' );
 	if ( settings ) {
 		settings
-			.querySelectorAll( 'input[type="checkbox"]' )
+			.querySelectorAll( 'input[type="checkbox"], input[type="email"]' )
 			.forEach( ( box ) => {
 				box.disabled = false;
 			} );
@@ -113,6 +113,12 @@
 			const keepData = settings.querySelector(
 				'input[name="perfexpiry_keep_data"]'
 			).checked;
+			const notify = settings.querySelector(
+				'input[name="perfexpiry_notify"]'
+			).checked;
+			const address = settings.querySelector(
+				'input[name="perfexpiry_notify_address"]'
+			).value;
 			call(
 				'/settings',
 				() => {
@@ -121,7 +127,12 @@
 						'success'
 					);
 				},
-				{ post_types: postTypes, keep_data: keepData }
+				{
+					post_types: postTypes,
+					keep_data: keepData,
+					notify,
+					notify_address: address,
+				}
 			);
 		} );
 	}

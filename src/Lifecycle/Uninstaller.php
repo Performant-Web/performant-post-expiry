@@ -34,11 +34,13 @@ final class Uninstaller {
 	);
 
 	/**
-	 * Options removed even when "keep" is ticked: derived or transient state (SPEC §9 data table).
+	 * Options removed even when "keep" is ticked: derived or transient state, and the email settings, the address being personal data (SPEC §9 data table, §13).
 	 */
 	public const ALWAYS_OPTIONS = array(
 		'perfexpiry_next_due',
 		'perfexpiry_lock',
+		'perfexpiry_notify',
+		'perfexpiry_notify_address',
 	);
 
 	public const EVENT = 'perfexpiry_run';
