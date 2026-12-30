@@ -1,6 +1,6 @@
 <?php
 /**
- * The run history: one row per expiry, undo or refusal, the last 200 kept (SPEC §9 component 11, F3, F6).
+ * The run history: one row per expiry, undo, refusal or failed expiry email, the last 200 kept (SPEC §9 component 11, F3, F6).
  *
  * @package Performant\PostExpiry
  */
@@ -17,7 +17,7 @@ final class History {
 	/** Rows kept; the oldest (lowest id) are dropped past this (F6). */
 	public const CAP = 200;
 
-	private const RESULTS = array( 'expired', 'skipped', 'refused', 'undone' );
+	private const RESULTS = array( 'expired', 'skipped', 'refused', 'undone', 'mail_failed' );
 
 	/**
 	 * Adds a row, filling its id from the counter, and returns the new id.
@@ -37,6 +37,25 @@ final class History {
 		self::write( $data );
 
 		return $id;
+	}
+
+	/**
+	 * The id the next row will get, so a batch can find the rows it wrote (F12).
+	 */
+	public static function next_id(): int {
+		return self::read()['next_id'];
+	}
+
+	/**
+	 * The kept rows with an id from $first_id up, oldest first.
+	 *
+	 * @param int $first_id Lowest id to return.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function since( int $first_id ): array {
+		$rows = array_filter( self::read()['rows'], static fn( $row ) => (int) $row['id'] >= $first_id );
+
+		return array_reverse( array_values( $rows ) );
 	}
 
 	/**

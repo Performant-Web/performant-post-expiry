@@ -8,10 +8,13 @@
 namespace Performant\PostExpiry\Run;
 
 use Performant\PostExpiry\Expiry\MetaFields;
+use Performant\PostExpiry\Log\History;
+use Performant\PostExpiry\Notify\ExpiryMail;
 use Performant\PostExpiry\Schedule\NextDue;
 
 /**
  * Takes the lock, expires up to 20 due items (earliest first), stops early after 5 seconds, then plans the next run.
+ * After the lock is released, hands what the batch did to the expiry email.
  */
 final class BatchRunner {
 
@@ -74,6 +77,7 @@ final class BatchRunner {
 		}
 
 		$out['ran'] = true;
+		$first_row  = History::next_id();
 		try {
 			foreach ( self::due_ids( $now, $room ) as $id ) {
 				if ( microtime( true ) - $start >= self::MAX_SECONDS ) {
@@ -95,6 +99,11 @@ final class BatchRunner {
 			$out['left'] = self::count_due( $now );
 		} finally {
 			Lock::release();
+		}
+
+		// The email goes out after the lock is gone; the expiries stand whatever it does (F12).
+		if ( $out['expired'] + $out['refused'] > 0 ) {
+			ExpiryMail::after_batch( $first_row, $how );
 		}
 
 		return $out;
