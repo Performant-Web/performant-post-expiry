@@ -7,7 +7,7 @@
 | Slug | `performant-post-expiry` (free on WordPress.org: yes, the plugin URL redirected to search, checked 2026-12-25; recheck before submission) |
 | Status | draft |
 | Category | site-health-performance |
-| Last updated | 2026-12-29 |
+| Last updated | 2026-12-30 |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`). No store plugin is needed: a store's products are supported when one is active (its floor is in that file) |
 | Research | factory `research/performant-post-expiry.md` (figures of 2026-12-25) |
 | Taste and defaults | factory [`design-guidance.md`](https://github.com/Performant-Web/factory/blob/main/design-guidance.md) |
@@ -61,7 +61,7 @@ Public facts from WordPress.org (API and plugin pages, read 2026-12-25 for the r
 | Other expiry actions on its page (for example trash or delete) | not doing: this plugin never deletes or trashes (§6, 1) | §7 |
 | Works on chosen post types | v0.1 (posts, pages, products by default; any public type) | F7 |
 | Visual workflows and sample workflows | not doing (design-guidance 5: one job) | §7 |
-| Email notices on expiry | later | §7 |
+| Email notices on expiry | v0.3: free, opt-in and off by default, one email per batch run (F12) | §7, F12 |
 | Quick edit and bulk edit of the date | later; its free version has them (readme read 2026-12-26, §15, 2) | §7 |
 | Quick edit of the date (**v0.2**) | v0.2 | F10 |
 | Bulk edit of the date (**v0.2**) | v0.2 | F11 |
@@ -110,7 +110,12 @@ How these were chosen: the words the research file found people type ("post expi
 | --- | --- |
 | **v0.2** Quick edit of the expiry date, time and action on the post list | yes |
 | **v0.2** Bulk edit: set one date and action on the ticked items, or clear their dates | yes |
-| **v0.2** Email notices on expiry | not written here: it sends email (see the PR's "Decisions for Mike") |
+
+**In v0.3** (free and opt-in; written from the Email row of §4, decided 2026-12-30, issue #126):
+
+| Capability | In v0.3 |
+| --- | --- |
+| **v0.3** Email notices on expiry: free, opt-in and off by default; one email per batch run, to one address, listing what expired and what was refused (F12) | yes |
 
 **Not doing (v1), and why:** deleting or trashing (§6, 1); changing categories, tags or stickiness; redirects on expiry (a Redirects plugin does that); emails to the author; repeating or re-publishing on a date; a column on post lists; workflows; a dashboard widget or any notice outside our screens (design-guidance 6).
 
@@ -196,6 +201,17 @@ How these were chosen: the words the research file found people type ("post expi
    - [ ] Given one bulk edit over any number of items, then the date is stored in one pass and `perfexpiry_next_due` is recomputed once (§10).
    - [ ] Given a missing or bad nonce, or a user without `edit_others_posts` for a ticked item, then nothing is written for it.
 
+12. **F12. Email on expiry (v0.3).** Tools → Post Expiry → Waiting tab → "Email me when an item expires or is refused" (unticked by default), with the address (default: the site admin email) → Save.
+   - [ ] Given a fresh install, then the box is unticked and no email is ever sent.
+   - [ ] Given the box ticked, when a batch expires items or refuses some (F2), then one email is sent with `wp_mail()` after the batch, outside the lock: what expired (title, from, to), what was refused and why, and a link to the History tab.
+   - [ ] Given 45 items due, then the three batches send at most three emails (20, 20, 5), never one per item.
+   - [ ] Given a batch that expired nothing and refused nothing, then no email is sent.
+   - [ ] Given `wp_mail()` returns false, then History records one row with the result "mail failed", the batch's expiries stand, and nothing is retried in a loop.
+   - [ ] Given an address that is not a valid email, then the field says "Enter a valid email address." and nothing is saved.
+   - [ ] Given the email is sent, then it goes only to the stored address: not to the post's author, and no outside service is called (§6, 9; §13).
+   - [ ] Given a user without `manage_options`, or a missing or bad nonce, then the box is not shown and nothing is written.
+   - [ ] Given uninstall, then the two email options are removed with the others (§14, F9).
+
 ## 9. Design
 
 **Components** (thin plugin, fat core: C1 bootstrap, C2 settings, C3 admin UI kit, C4 REST base and C12 lifecycle come from the core and are not listed):
@@ -222,6 +238,7 @@ How these were chosen: the words the research file found people type ("post expi
 | 18 | `Privacy\Handlers` | Personal-data exporter and eraser (id `performant-post-expiry`) for the setter's user id, and the suggested privacy-policy text (§13) | History, MetaFields |
 | 19 | `Admin\QuickEdit` (**v0.2**) | The field in the post list's Quick Edit and the small script that fills it from the row's hidden data; saves through the Validator on `save_post` | Validator, SpecialPages, NextDue |
 | 20 | `Admin\BulkEdit` (with `Admin\BulkEditReport`, the report notice) (**v0.2**) | The "Post Expiry" choice in Bulk Edit; applies it per item through the Validator, counts and reports skips, one `NextDue` recompute | Validator, SpecialPages, NextDue |
+| 21 | `Notify\ExpiryMail` (**v0.3**; its box sits in `Admin\SettingsSection`) | After a batch that has something to report, builds the one email (expired, refused and why, History link) and sends it with `wp_mail()`; a failed send is a History row | BatchRunner, History, SettingsSection |
 
 **Data.**
 
@@ -237,6 +254,8 @@ How these were chosen: the words the research file found people type ("post expi
 | `perfexpiry_history` | option, not autoloaded, at most 200 rows: post id, title, from, to, due, ran, how, set-by user id, result, reason | empty | yes, unless "keep" |
 | `perfexpiry_post_types` | option, **autoloaded** (a few bytes; written on activation, so reading it is never a query) | `post`, `page`, `product` | yes, unless "keep" |
 | `perfexpiry_keep_data` | option | off | yes |
+| `perfexpiry_notify` | option, not autoloaded, `on` or `off` (F12) | `off` | yes |
+| `perfexpiry_notify_address` | option, not autoloaded, the address for the expiry email (F12); personal data (§13) | none; the site admin email is used until one is saved | yes |
 | `perfexpiry_lock` | option, not autoloaded, short-lived | none | yes |
 | `perfexpiry_run` | one single WP-Cron event at the next due time | when an expiry is saved | yes |
 
@@ -277,6 +296,7 @@ The waiting list reads `_perfexpiry_at` with a meta query, paginated. The autolo
 | The editor | 0 extra queries (meta is loaded with the post); script only on edit screens of ticked types | a test on the edit screen |
 | **v0.2** Post list screens of ticked types | the row's hidden date comes from the meta the list already primes: 0 extra queries; our script only on `edit.php` of a ticked type, none elsewhere | a test on the list screen |
 | **v0.2** Bulk edit of 100 items | at most 3 queries of ours beyond core's per-item save, plus one `MIN` and one cron update for the whole batch | a test with 100 items |
+| **v0.3** Email on expiry (F12) | 0 queries of ours while the box is off; with it on, one option read per batch and at most one `wp_mail()` per batch run, none for a batch with nothing to report | a test with 45 due items and the box on |
 
 ## 11. Compatibility
 
@@ -314,13 +334,17 @@ The waiting list reads `_perfexpiry_at` with a meta query, paginated. The autolo
 | **v0.2** F11 | PHPUnit `bulk-edit` | set, clear and no-change; skips for special pages, drafts, no capability and unticked types are counted; a past time sets nothing; `next_due` recomputed once |
 | **v0.2** F11 | Playwright `bulk-edit` | tick three posts and a page, set a date, read the report, see them on the Waiting list; clear them |
 | **v0.2** F10, F11, §10 | PHPUnit `list-screen-budget` | +0 queries on the post list and the budget for 100 items hold |
+| **v0.3** F12 | PHPUnit `expiry-mail` | off by default; one mail per batch; 45 due → at most three; nothing sent when nothing expired or was refused; a failed `wp_mail()` is one History row and is not retried; an invalid address is refused |
+| **v0.3** F12 | Playwright `expiry-mail` | tick the box, save, let an item expire; the mail is caught by a `pre_wp_mail` filter in the test and the Waiting list shows the item as done |
+| **v0.3** F12, Must never 9 | PHPUnit `expiry-mail-no-outside` | the mail goes only through `wp_mail()` to the stored address; no HTTP request is made |
 
 Edge cases to test: an item set to expire one minute ahead and saved twice; the expiry removed while a batch is running; 10,000 waiting items; a post with password protection; a sticky post; a product variation's parent; a page that is a parent of other pages (children stay as they are); a site whose zone is UTC; multisite with two sites due at once; WooCommerce deactivated with products waiting (they still run; the shop-page guard falls back to the stored confirmation).
 
 ## 13. Privacy, security and outside connections
 
-- **External requests:** none. Never telemetry. Readme "External services": "This plugin makes no outside requests."
-- **Personal data stored:** the user id of whoever set each expiry, kept in the history (at most 200 rows). The display name is read when shown, never stored. WordPress's privacy tools export it ("Post expiry history": the user's history rows by id ascending, 50 a page, with saved title, due, ran and result; then "Expiry set on" for the posts whose `_perfexpiry_set_by` is the user) and erase it (`set_by` becomes 0, shown as "Unknown user", and `_perfexpiry_set_by` is removed; the expiries stay and still run, since they belong to the content). Suggested policy text: "Performant Post Expiry stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. It sends nothing off the site." (§15, 3, provisional).
+- **External requests:** none. Never telemetry. Readme "External services": "This plugin makes no outside requests." The v0.3 expiry email (F12) is sent by the site's own `wp_mail()` to the address the site owner sets, off by default; nothing is sent to us or to any outside service.
+- **Personal data stored:** the user id of whoever set each expiry, kept in the history (at most 200 rows). The display name is read when shown, never stored. WordPress's privacy tools export it ("Post expiry history": the user's history rows by id ascending, 50 a page, with saved title, due, ran and result; then "Expiry set on" for the posts whose `_perfexpiry_set_by` is the user) and erase it (`set_by` becomes 0, shown as "Unknown user", and `_perfexpiry_set_by` is removed; the expiries stay and still run, since they belong to the content). Suggested policy text: "Performant Post Expiry stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. It sends nothing to its makers. If the site owner turns on the expiry email, it goes only to the address they set." (§15, 3, provisional).
+- **Email address (v0.3, F12):** the address the site owner sets for the expiry email, stored as an option, not per user; off by default; removed on uninstall (§14).
 - **Capability, nonce, escaping:** meta writes need `edit_post` for the item; screens and lists need `edit_others_posts`; settings need `manage_options`. Every write needs a nonce. Inputs are ids, a timestamp and an action from a fixed list. Titles in the history are escaped on output.
 
 ## 14. Install, upgrade, deactivate, uninstall
@@ -336,6 +360,7 @@ Edge cases to test: an item set to expire one minute ahead and saved twice; the 
 5. Answered (planner, 2026-12-26, issue #63). The e2e check uses Elementor: design-guidance 10 names it first and it is the most installed builder on wordpress.org's listing. `tests/e2e/page-builder.spec.ts` installs it with WP-CLI, expires an Elementor page and checks its `_elementor_data` is byte-identical; it skips if `downloads.wordpress.org` is unreachable.
 6. Search volumes for §5: measured after release.
 7. Answered (measured on WordPress 7.2, 2026-12-26). **Classic editor:** the form posts the status it loaded with, so Update on an expired post republishes it (`tests/phpunit/EditorUpdateTest.php`). The next load of that post's editor shows a warning in the editor: "This post expired on <date> and was published again when it was updated. To take it off again, set a new date." It shows when the post is published, still has its previous status stored and its latest history row is `expired`. Nothing is reverted and the save is not blocked. **Block editor:** Update sends only what changed, so the post stays at its action's status (`tests/e2e/editor-update.spec.ts`); the same notice is wired in for any case where it does not. A post with the editor open is not expired while its edit lock is fresh; the e2e spec clears the lock to simulate a tab left alone.
+8. Answered (Mike, 2026-12-30, issue #126; the lead's decision the same day): email on expiry is free, opt-in and off by default, one email per batch run to one address, sent with `wp_mail()`. It is built in v0.3 as F12. Not sent to the post's author; no outside service. Both the policy text (§13) and the Must never 9 wording stay as written.
 
 ## 16. Sources
 

@@ -8,4 +8,4 @@
 
 **Next:** feedback from the first users, then the **later** rows of the parity table, then the Pro candidates in SPEC §7 (in the Pro repo, once v0.1 ships).
 
-**v0.2** (SPEC §7 "In v0.2": quick edit and bulk edit of the date, F10 and F11). v0.2 issues do not wait for a v0.1 release (Mike, 2026-12-25). **Build order, after the v0.1 milestones:** Milestone 7: `Admin\QuickEdit` with its PHPUnit and Playwright tests. Milestone 8: `Admin\BulkEdit`, with the 100-item and list-screen budget tests (§10, §12). Email notices stay out until Mike decides (see the PR for the SPEC v0.2 issue).
+**v0.2** (SPEC §7 "In v0.2": quick edit and bulk edit of the date, F10 and F11). v0.2 issues do not wait for a v0.1 release (Mike, 2026-12-25). **Build order, after the v0.1 milestones:** Milestone 7: `Admin\QuickEdit` with its PHPUnit and Playwright tests. Milestone 8: `Admin\BulkEdit`, with the 100-item and list-screen budget tests (§10, §12). **v0.3** (SPEC §7 "In v0.3", flow F12): email notices on expiry, free, opt-in and off by default (Mike and the lead, 2026-12-30, issue #126). Banked at `priority:3`; the planner files the build issue once the SPEC change merges.
