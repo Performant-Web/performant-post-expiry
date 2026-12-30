@@ -1,6 +1,7 @@
 <?php
 /**
- * Personal-data exporter, eraser and suggested policy text for the stored setter user id (SPEC §9 component 18, §13).
+ * Personal-data exporter, eraser and suggested policy text for the stored setter user id and the expiry email
+ * address (SPEC §9 component 18, §13, §15 item 9).
  *
  * @package Performant\PostExpiry
  */
@@ -9,11 +10,13 @@ namespace Performant\PostExpiry\Privacy;
 
 use Performant\PostExpiry\Expiry\MetaFields;
 use Performant\PostExpiry\Log\History;
+use Performant\PostExpiry\Rest\Routes;
 use Performant\PostExpiry\Time\SiteTime;
 
 /**
  * WordPress's privacy tools find data by email, so each call maps the email to a user id and then to the
  * history rows and posts that carry it. The expiries themselves stay: they belong to the content, not the person.
+ * The expiry email address is a site setting that need not belong to a user, so it is matched on the email itself.
  */
 final class Handlers {
 
@@ -66,27 +69,47 @@ final class Handlers {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;
 		}
-		$text = __( 'Performant Post Expiry stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. It sends nothing off the site.', 'performant-post-expiry' );
+		$text = __( 'Performant Post Expiry stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. It sends nothing to its makers. If the site owner turns on the expiry email, it goes only to the address they set.', 'performant-post-expiry' );
 		wp_add_privacy_policy_content( 'Performant Post Expiry', wp_kses_post( wpautop( $text, false ) ) );
 	}
 
 	/**
-	 * One page of the user's data: their history rows by id ascending, then the posts whose date they set.
+	 * One page of the data for an email: on page 1 the expiry email address when it is this one, then the
+	 * user's history rows by id ascending, then the posts whose date they set. The address item is extra to the
+	 * page size, so `done` depends on the user's items only.
 	 *
 	 * @param string $email Email address from the request.
 	 * @param int    $page  Page from 1.
 	 * @return array{data: array<int, array<string, mixed>>, done: bool}
 	 */
 	public static function export( $email, $page = 1 ): array {
-		$user_id = self::user_id( (string) $email );
-		if ( $user_id < 1 ) {
-			return array(
-				'data' => array(),
-				'done' => true,
-			);
+		$page  = max( 1, (int) $page );
+		$items = self::user_items( self::user_id( (string) $email ), $page );
+		$done  = count( $items ) < self::PER_PAGE;
+
+		if ( 1 === $page && self::is_notify_address( (string) $email ) ) {
+			array_unshift( $items, self::address_item() );
 		}
 
-		$offset = ( max( 1, (int) $page ) - 1 ) * self::PER_PAGE;
+		return array(
+			'data' => $items,
+			'done' => $done,
+		);
+	}
+
+	/**
+	 * One page of a user's history rows, then posts whose date they set.
+	 *
+	 * @param int $user_id User id, 0 for none.
+	 * @param int $page    Page from 1.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function user_items( int $user_id, int $page ): array {
+		if ( $user_id < 1 ) {
+			return array();
+		}
+
+		$offset = ( $page - 1 ) * self::PER_PAGE;
 		$rows   = History::by_setter( $user_id );
 		$items  = array_map( array( self::class, 'history_item' ), array_slice( $rows, $offset, self::PER_PAGE ) );
 
@@ -96,14 +119,13 @@ final class Handlers {
 			$items    = array_merge( $items, array_map( array( self::class, 'post_item' ), $post_ids ) );
 		}
 
-		return array(
-			'data' => $items,
-			'done' => count( $items ) < self::PER_PAGE,
-		);
+		return $items;
 	}
 
 	/**
 	 * Removes the user's id: set_by becomes 0 in their history rows and the set-by meta goes from their posts.
+	 * When the email is the expiry email address, removes it and turns the email off, so mail never silently
+	 * moves to another address.
 	 *
 	 * Core passes a page number too; it is not needed, since each call takes the first remaining posts and
 	 * erased ones no longer match.
@@ -112,9 +134,17 @@ final class Handlers {
 	 * @return array{items_removed: bool, items_retained: bool, messages: array<int, string>, done: bool}
 	 */
 	public static function erase( $email ): array {
-		$user_id = self::user_id( (string) $email );
-		$removed = false;
-		$done    = true;
+		$user_id  = self::user_id( (string) $email );
+		$removed  = false;
+		$done     = true;
+		$messages = array();
+
+		if ( self::is_notify_address( (string) $email ) ) {
+			delete_option( Routes::NOTIFY_ADDRESS );
+			update_option( Routes::NOTIFY, 'off', false );
+			$removed    = true;
+			$messages[] = __( 'The expiry email address was removed and the expiry email turned off.', 'performant-post-expiry' );
+		}
 
 		if ( $user_id > 0 ) {
 			$removed  = History::forget_setter( $user_id ) > 0;
@@ -128,7 +158,7 @@ final class Handlers {
 		return array(
 			'items_removed'  => $removed,
 			'items_retained' => false,
-			'messages'       => array(),
+			'messages'       => $messages,
 			'done'           => $done,
 		);
 	}
@@ -141,6 +171,44 @@ final class Handlers {
 	private static function user_id( string $email ): int {
 		$user = '' === $email ? false : get_user_by( 'email', $email );
 		return $user ? (int) $user->ID : 0;
+	}
+
+	/**
+	 * Whether an email is the stored expiry email address, ignoring case and surrounding space. False when none is
+	 * stored: mail then goes to the admin email, which is not ours.
+	 *
+	 * @param string $email Email address.
+	 */
+	private static function is_notify_address( string $email ): bool {
+		$stored = self::normalise( (string) get_option( Routes::NOTIFY_ADDRESS, '' ) );
+		return '' !== $stored && self::normalise( $email ) === $stored;
+	}
+
+	/**
+	 * An email in the form used to compare.
+	 *
+	 * @param string $email Email address.
+	 */
+	private static function normalise( string $email ): string {
+		return strtolower( trim( $email ) );
+	}
+
+	/**
+	 * The expiry email address and whether the email is on, as an export item.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function address_item(): array {
+		$on = 'on' === get_option( Routes::NOTIFY, 'off' );
+		return array(
+			'group_id'    => 'perfexpiry-email',
+			'group_label' => __( 'Post expiry email', 'performant-post-expiry' ),
+			'item_id'     => 'perfexpiry-email',
+			'data'        => array(
+				self::field( __( 'Expiry email address', 'performant-post-expiry' ), (string) get_option( Routes::NOTIFY_ADDRESS, '' ) ),
+				self::field( __( 'Expiry email', 'performant-post-expiry' ), $on ? __( 'On', 'performant-post-expiry' ) : __( 'Off', 'performant-post-expiry' ) ),
+			),
+		);
 	}
 
 	/**
