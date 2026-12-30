@@ -67,6 +67,27 @@ class HistoryTableTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Unknown user', $html );
 	}
 
+	public function test_a_mail_failed_row_shows_expiry_email_and_no_undo() {
+		History::add(
+			array(
+				'post_id' => 0,
+				'title'   => '',
+				'ran'     => 1900000005,
+				'how'     => 'cron',
+				'result'  => 'mail_failed',
+				'reason'  => "The expiry email could not be sent. Check the site's email setup.",
+			)
+		);
+
+		$html = $this->render();
+
+		$this->assertStringContainsString( 'Expiry email', $html );
+		$this->assertStringContainsString( 'Mail failed', $html );
+		$this->assertStringContainsString( '<td>—</td>', $html );
+		$this->assertStringNotContainsString( '(no title)', $html );
+		$this->assertSame( 0, substr_count( $html, 'class="button perfexpiry-undo"' ) );
+	}
+
 	public function test_undo_appears_only_on_an_expired_row_whose_post_exists() {
 		$id = self::factory()->post->create();
 		$this->add_row( $id, 'Expired live', 'expired' );

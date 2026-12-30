@@ -58,8 +58,10 @@ final class HistoryTable {
 	 */
 	private static function row( array $row ): void {
 		$post_id = (int) $row['post_id'];
-		$exists  = null !== get_post( $post_id );
+		$mail    = 'mail_failed' === $row['result'];
+		$exists  = ! $mail && null !== get_post( $post_id );
 		$title   = '' === $row['title'] ? __( '(no title)', 'performant-post-expiry' ) : (string) $row['title'];
+		$title   = $mail ? __( 'Expiry email', 'performant-post-expiry' ) : $title;
 		$link    = $exists ? get_edit_post_link( $post_id, 'raw' ) : '';
 		$can     = 'expired' === $row['result'] && $exists && current_user_can( 'edit_post', $post_id );
 
@@ -71,11 +73,11 @@ final class HistoryTable {
 		}
 		echo '</td>';
 		foreach ( array(
-			$row['from'] . ' → ' . $row['to'],
-			SiteTime::format( (int) $row['due'] ),
+			$mail ? '—' : $row['from'] . ' → ' . $row['to'],
+			$mail ? '—' : SiteTime::format( (int) $row['due'] ),
 			SiteTime::format( (int) $row['ran'] ),
 			self::how( (string) $row['how'] ),
-			self::who( (int) $row['set_by'] ),
+			$mail ? '—' : self::who( (int) $row['set_by'] ),
 		) as $text ) {
 			echo '<td>' . esc_html( $text ) . '</td>';
 		}
@@ -138,10 +140,11 @@ final class HistoryTable {
 	 */
 	private static function result( array $row ): string {
 		$words = array(
-			'expired' => __( 'Expired', 'performant-post-expiry' ),
-			'skipped' => __( 'Skipped', 'performant-post-expiry' ),
-			'refused' => __( 'Refused', 'performant-post-expiry' ),
-			'undone'  => __( 'Undone', 'performant-post-expiry' ),
+			'expired'     => __( 'Expired', 'performant-post-expiry' ),
+			'skipped'     => __( 'Skipped', 'performant-post-expiry' ),
+			'refused'     => __( 'Refused', 'performant-post-expiry' ),
+			'undone'      => __( 'Undone', 'performant-post-expiry' ),
+			'mail_failed' => __( 'Mail failed', 'performant-post-expiry' ),
 		);
 		$word  = $words[ $row['result'] ] ?? (string) $row['result'];
 
