@@ -19,6 +19,8 @@ You set an expiry in the editor, in the Publish box (classic editor) or the docu
 * Waiting: what is set to expire, what is overdue, with Run overdue now and Cancel.
 * History: every expiry the plugin ran, with Undo to put back the status it had before, as long as nobody changed the status since.
 
+You can also get one email when items expire or are refused: tick "Email me when an item expires or is refused" under Tools → Post Expiry and choose the address. It is off until you turn it on, and it sends at most one email per run, never one per item.
+
 The plugin works without WooCommerce. Products are offered only when WooCommerce is active. When WooCommerce is active, its shop, cart, checkout and my-account pages are protected: you must confirm before setting an expiry on them.
 
 Expiries run when WordPress's scheduled tasks run, which needs a visit to the site. The plugin also checks for overdue items on every visit, so a late cron does not leave an expired item live for long. See the FAQ for exact times.
@@ -83,6 +85,16 @@ Yes. The filter `perfexpiry_post_types` changes the post types offered. Its resu
 
 Developers can also use the `perfexpiry_can_expire` filter, which receives `$allow` (true or false) and `$post`. Return false to refuse one expiry. The refusal is recorded in History as "Blocked by a site filter (perfexpiry_can_expire)".
 
+= Can it email me when something expires? =
+
+Yes, if you turn it on. Tick "Email me when an item expires or is refused" under Tools → Post Expiry, in the Email box. It is off by default. The address you choose goes in "Send it to"; if you leave it empty, the email goes to the site's admin email.
+
+The plugin sends one email per run, listing what expired and what was refused, with a link to History. It never sends one email per item.
+
+If you enter an address that is not valid, the field shows "Enter a valid email address."
+
+If a send fails, History shows the row as "Mail failed". The plugin does not retry it. The email uses WordPress's own mail function, so an SMTP plugin your site already uses delivers it.
+
 = Hooks =
 
 For developers:
@@ -97,11 +109,17 @@ Open Tools → Post Expiry, then Copy diagnostics at the foot of the Waiting tab
 
 = Privacy =
 
-The plugin stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. Tools → Export Personal Data and Erase Personal Data include it: erasing removes the user ID and keeps the expiry dates. It sends nothing off the site.
+The plugin stores the user ID of the person who sets an expiry date, with the post and in a history of the last 200 expiries. Tools → Export Personal Data and Erase Personal Data include it: erasing removes the user ID and keeps the expiry dates.
+
+If you turn on the expiry email, the address you set is stored on your site. Tools → Export Personal Data and Erase Personal Data include it; erasing removes it and turns the email off.
+
+It sends nothing to its makers.
 
 == External services ==
 
 This plugin makes no outside requests.
+
+If you turn on the expiry email, your site sends it with WordPress's own mail function to the address you set. Nothing is sent to us or to any other service.
 
 == Changelog ==
 
