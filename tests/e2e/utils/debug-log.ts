@@ -105,6 +105,26 @@ export function wpCli( command: string ): string {
 }
 
 /**
+ * Test-only mail catcher (tests/e2e/fixtures/mail-catcher.php, F12): `on` copies it into the tests site's
+ * mu-plugins with an empty log, `off` removes it and its log.
+ */
+export function mailCatcher( action: 'on' | 'off' ): void {
+	testsCli(
+		action === 'on'
+			? 'mkdir -p wp-content/mu-plugins && cp wp-content/plugins/performant-post-expiry/tests/e2e/fixtures/mail-catcher.php wp-content/mu-plugins/perfexpiry-mail.php && rm -f wp-content/perfexpiry-mail.jsonl'
+			: 'rm -f wp-content/mu-plugins/perfexpiry-mail.php wp-content/perfexpiry-mail.jsonl'
+	);
+}
+
+export type CaughtMail = { to: string; subject: string; message: string };
+
+/** The mails the catcher has caught so far, then emptied. */
+export function caughtMails(): CaughtMail[] {
+	const lines = testsCli( 'cat wp-content/perfexpiry-mail.jsonl 2>/dev/null || true; rm -f wp-content/perfexpiry-mail.jsonl' );
+	return lines.split( '\n' ).filter( ( line ) => line.trim() ).map( ( line ) => JSON.parse( line ) as CaughtMail );
+}
+
+/**
  * Test-only security probe (tests/e2e/fixtures/security-probe.php, #42): `on` copies it into the tests
  * site's mu-plugins, `off` removes it.
  */
