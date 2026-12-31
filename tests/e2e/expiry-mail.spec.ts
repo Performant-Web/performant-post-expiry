@@ -14,6 +14,34 @@ test.describe( 'Expiry email', () => {
 		wpCli( 'option delete perfexpiry_notify_address' );
 	} );
 
+	test( 'a bad address shows its error at the Send it to field and saves nothing', async ( { page } ) => {
+		await page.goto( SCREEN );
+		const before = wpCli( 'option get perfexpiry_notify_address' ).trim();
+		const address = page.getByLabel( 'Send it to' );
+		const error = page.locator( '#perfexpiry-notify-address-error' );
+
+		await address.fill( 'not-an-address' );
+		await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
+
+		// The message sits beside the field it is about, and the field is marked and focused.
+		await expect( error ).toHaveText( 'Enter a valid email address.' );
+		await expect( error ).toBeVisible();
+		await expect( address ).toHaveAttribute( 'aria-invalid', 'true' );
+		await expect( address ).toHaveAttribute( 'aria-describedby', /perfexpiry-notify-address-error/ );
+		await expect( address ).toHaveAttribute( 'aria-describedby', /perfexpiry-notify-address-help/ );
+		await expect( address ).toBeFocused();
+		await expect( page.locator( '#perfexpiry-notices' ) ).toBeEmpty();
+		expect( wpCli( 'option get perfexpiry_notify_address' ).trim() ).toBe( before );
+
+		// The next Save with a valid address clears the error before it sends.
+		await address.fill( ADDRESS );
+		await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
+		await expect( page.locator( '#perfexpiry-notices' ) ).toContainText( 'Saved.' );
+		await expect( error ).toHaveCount( 0 );
+		await expect( address ).not.toHaveAttribute( 'aria-invalid', 'true' );
+		await expect( address ).not.toHaveAttribute( 'aria-describedby', /error/ );
+	} );
+
 	test( 'mails one message when an item expires, and the item leaves the Waiting list', async ( { page } ) => {
 		const stamp = Date.now();
 		const title = `Mail expired ${ stamp }`;
