@@ -78,5 +78,14 @@ test.describe( 'Expiry email', () => {
 		await expect( page.getByRole( 'row', { name: new RegExp( title ) } ) ).toHaveCount( 0 );
 		await page.goto( HISTORY );
 		await expect( page.getByRole( 'row', { name: new RegExp( title ) } ) ).toContainText( 'Expired' );
+
+		// Last, untick the box and save through the screen, so the default is left behind.
+		await page.goto( SCREEN );
+		await page.getByRole( 'checkbox', { name: 'Email me when an item expires or is refused' } ).uncheck();
+		await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
+		await expect( page.locator( '#perfexpiry-notices' ) ).toContainText( 'Saved.' );
+		await page.reload();
+		await expect( page.getByRole( 'checkbox', { name: 'Email me when an item expires or is refused' } ) ).not.toBeChecked();
+		expect( wpCli( 'option get perfexpiry_notify' ).trim() ).toBe( 'off' );
 	} );
 } );
