@@ -3,6 +3,8 @@
 	const { __, sprintf } = wp.i18n;
 	const notices = document.getElementById( 'perfexpiry-notices' );
 	const STORED = 'perfexpiryNotice';
+	const ERROR_ID = 'perfexpiry-notify-address-error';
+	const HELP_ID = 'perfexpiry-notify-address-help';
 
 	function notice( text, kind, retry ) {
 		notices.textContent = '';
@@ -25,7 +27,8 @@
 	}
 
 	// POST to one of our routes; an error shows its text and a Try again that repeats the call.
-	function call( rest, done, data ) {
+	// An optional handled( error ) returns true when it has shown the error itself (no notice, no retry).
+	function call( rest, done, data, handled ) {
 		function attempt() {
 			// Clear the last message first, so a failed earlier attempt does not stay up while this one runs.
 			notices.textContent = '';
@@ -36,6 +39,9 @@
 			} )
 				.then( done )
 				.catch( ( error ) => {
+					if ( handled && handled( error ) ) {
+						return;
+					}
 					const fallback = __(
 						'Something went wrong.',
 						'performant-post-expiry'
@@ -103,8 +109,12 @@
 				box.disabled = false;
 			} );
 		const save = document.getElementById( 'perfexpiry-settings-save' );
+		const addressInput = settings.querySelector(
+			'input[name="perfexpiry_notify_address"]'
+		);
 		save.hidden = false;
 		save.addEventListener( 'click', () => {
+			clearAddressError( addressInput );
 			const postTypes = Array.from(
 				settings.querySelectorAll(
 					'input[name="perfexpiry_post_types[]"]:checked'
@@ -116,9 +126,6 @@
 			const notify = settings.querySelector(
 				'input[name="perfexpiry_notify"]'
 			).checked;
-			const address = settings.querySelector(
-				'input[name="perfexpiry_notify_address"]'
-			).value;
 			call(
 				'/settings',
 				() => {
@@ -131,10 +138,38 @@
 					post_types: postTypes,
 					keep_data: keepData,
 					notify,
-					notify_address: address,
+					notify_address: addressInput.value,
+				},
+				( error ) => {
+					// The address error belongs at its field (SPEC F12), not in the notices above the list.
+					if ( ! error || error.code !== 'perfexpiry_bad_email' ) {
+						return false;
+					}
+					showAddressError( addressInput, error.message );
+					return true;
 				}
 			);
 		} );
+	}
+
+	function clearAddressError( input ) {
+		const old = document.getElementById( ERROR_ID );
+		if ( old ) {
+			old.remove();
+		}
+		input.removeAttribute( 'aria-invalid' );
+		input.setAttribute( 'aria-describedby', HELP_ID );
+	}
+
+	function showAddressError( input, message ) {
+		const p = document.createElement( 'p' );
+		p.className = 'perfexpiry-field-error';
+		p.id = ERROR_ID;
+		p.textContent = message;
+		input.closest( 'p' ).insertAdjacentElement( 'afterend', p );
+		input.setAttribute( 'aria-invalid', 'true' );
+		input.setAttribute( 'aria-describedby', HELP_ID + ' ' + ERROR_ID );
+		input.focus();
 	}
 
 	document.querySelectorAll( '.perfexpiry-undo' ).forEach( ( button ) => {

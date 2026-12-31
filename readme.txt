@@ -19,7 +19,7 @@ You set an expiry in the editor, in the Publish box (classic editor) or the docu
 * Waiting: what is set to expire, what is overdue, with Run overdue now and Cancel.
 * History: every expiry the plugin ran, with Undo to put back the status it had before, as long as nobody changed the status since.
 
-You can also get one email when items expire or are refused: tick "Email me when an item expires or is refused" under Tools → Post Expiry and choose the address. It is off until you turn it on, and it sends at most one email per run, never one per item.
+You can also get one email when items expire or are refused: tick "Email me when an item expires or is refused" under Tools → Post Expiry and choose the address. It is off until you turn it on, and it sends one email per batch of up to 20 items, never one per item.
 
 The plugin works without WooCommerce. Products are offered only when WooCommerce is active. When WooCommerce is active, its shop, cart, checkout and my-account pages are protected: you must confirm before setting an expiry on them.
 
@@ -89,7 +89,7 @@ Developers can also use the `perfexpiry_can_expire` filter, which receives `$all
 
 Yes, if you turn it on. Tick "Email me when an item expires or is refused" under Tools → Post Expiry, in the Email box. It is off by default. The address you choose goes in "Send it to"; if you leave it empty, the email goes to the site's admin email.
 
-The plugin sends one email per run, listing what expired and what was refused, with a link to History. It never sends one email per item.
+The plugin sends one email per batch of up to 20 items, listing what expired and what was refused, with a link to History. It never sends one email per item.
 
 If you enter an address that is not valid, the field shows "Enter a valid email address."
 
@@ -126,5 +126,6 @@ If you turn on the expiry email, your site sends it with WordPress's own mail fu
 = 0.1.0 =
 * Privacy: personal-data exporter and eraser for the stored setter user ID and the expiry email address (erasing the address turns the email off), and suggested privacy-policy text.
 * Copy diagnostics on the Waiting tab and in Site Health → Info.
+* Fix: an invalid address in the expiry email's "Send it to" field now shows its error beside that field, as the FAQ says.
 * In development.
 * Declares compatibility with WooCommerce's custom order tables (HPOS) and cart/checkout blocks.
