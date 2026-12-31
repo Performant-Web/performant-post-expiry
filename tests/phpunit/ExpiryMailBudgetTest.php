@@ -9,7 +9,6 @@ namespace Performant\PostExpiry\Tests;
 
 use Performant\PostExpiry\Expiry\MetaFields;
 use Performant\PostExpiry\Log\History;
-use Performant\PostExpiry\Notify\ExpiryMail;
 use Performant\PostExpiry\Rest\Routes;
 use Performant\PostExpiry\Run\BatchRunner;
 use Performant\PostExpiry\Schedule\NextDue;
@@ -80,23 +79,37 @@ class ExpiryMailBudgetTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Runs one request's batch, then counts the queries ExpiryMail::after_batch() makes on its own.
+	 * Runs one request's batch cold, and counts the email's queries and mails made inside that run.
 	 *
-	 * @return array{queries: int, mails: int} Queries of the email call, and mails it sent.
+	 * The cache of the email's options is dropped first, as on a fresh request, so the read is the real first one.
+	 * The email is sent by BatchRunner::run() itself, once per batch, so nothing is called a second time here.
+	 *
+	 * @return array{queries: int, mails: int} Queries naming the email's options, and mails sent in the run.
 	 */
-	private function batch_then_email(): array {
-		global $wpdb;
+	private function run_batch_cold(): array {
+		wp_cache_delete( Routes::NOTIFY, 'options' );
+		wp_cache_delete( Routes::NOTIFY_ADDRESS, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
 
-		$first = History::next_id();
-		BatchRunner::run( 'request' );
-		$mails_before_email = count( $this->mails );
+		$email_queries = 0;
+		$count         = static function ( $sql ) use ( &$email_queries ) {
+			if ( false !== strpos( $sql, 'perfexpiry_notify' ) ) {
+				++$email_queries;
+			}
+			return $sql;
+		};
 
-		$queries_before = $wpdb->num_queries;
-		ExpiryMail::after_batch( $first, 'request' );
+		$mails_before = count( $this->mails );
+		add_filter( 'query', $count );
+		try {
+			BatchRunner::run( 'request' );
+		} finally {
+			remove_filter( 'query', $count );
+		}
 
 		return array(
-			'queries' => $wpdb->num_queries - $queries_before,
-			'mails'   => count( $this->mails ) - $mails_before_email,
+			'queries' => $email_queries,
+			'mails'   => count( $this->mails ) - $mails_before,
 		);
 	}
 
@@ -125,9 +138,9 @@ class ExpiryMailBudgetTest extends WP_UnitTestCase {
 
 		for ( $run = 1; $run <= 3; $run++ ) {
 			BatchRunner::reset_request_count();
-			$cost = $this->batch_then_email();
+			$cost = $this->run_batch_cold();
 
-			$this->assertLessThanOrEqual( 1, $cost['queries'], "the email makes more than one query of ours in batch {$run}" );
+			$this->assertSame( 1, $cost['queries'], "the email must make exactly one query of ours (the prime) in batch {$run}" );
 			$this->assertSame( 1, $cost['mails'], "the email must send one mail for batch {$run}" );
 		}
 	}
@@ -138,7 +151,7 @@ class ExpiryMailBudgetTest extends WP_UnitTestCase {
 
 		for ( $run = 1; $run <= 3; $run++ ) {
 			BatchRunner::reset_request_count();
-			$cost = $this->batch_then_email();
+			$cost = $this->run_batch_cold();
 
 			$this->assertLessThanOrEqual( 1, $cost['queries'], "the email makes more than one query of ours in batch {$run} with the box off" );
 			$this->assertSame( 0, $cost['mails'] );
