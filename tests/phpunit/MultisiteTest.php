@@ -24,9 +24,37 @@ class MultisiteTest extends WP_UnitTestCase {
 	private const DUE   = 1700000000; // In the past: due at any run time.
 	private const LATER = 4000000000; // Far future: never due during a test.
 
+	/**
+	 * Sites this test created; their real tables are dropped in tear_down().
+	 *
+	 * @var int[]
+	 */
+	private array $sites = array();
+
 	public function set_up() {
 		parent::set_up();
 		BatchRunner::reset_request_count();
+		// The test base turns CREATE TABLE into CREATE TEMPORARY TABLE. A new site's tables are created inside the
+		// test, and MySQL (unlike MariaDB) can't use a temporary table twice in one query, so they must be real.
+		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+	}
+
+	public function tear_down() {
+		foreach ( $this->sites as $site ) {
+			wp_delete_site( $site );
+		}
+		$this->sites = array();
+		parent::tear_down();
+	}
+
+	/**
+	 * A new site, remembered so tear_down() drops its real tables.
+	 */
+	private function new_site(): int {
+		$site          = self::factory()->blog->create();
+		$this->sites[] = $site;
+		return $site;
 	}
 
 	private function require_multisite(): void {
@@ -67,7 +95,7 @@ class MultisiteTest extends WP_UnitTestCase {
 	 * A new site with one item due now. Returns the blog id and the item id.
 	 */
 	private function site_with_one_due_item(): array {
-		$site = self::factory()->blog->create();
+		$site = $this->new_site();
 		$post = $this->on_site( $site, fn() => $this->scheduled_post( self::DUE ) );
 		return array( $site, $post );
 	}
@@ -145,7 +173,7 @@ class MultisiteTest extends WP_UnitTestCase {
 		update_site_option( 'active_sitewide_plugins', array_merge( $previous, array( plugin_basename( PERFEXPIRY_FILE ) => 1700000000 ) ) );
 
 		try {
-			$site = self::factory()->blog->create();
+			$site = $this->new_site();
 
 			$this->on_site(
 				$site,
@@ -171,7 +199,7 @@ class MultisiteTest extends WP_UnitTestCase {
 
 	public function test_network_deactivation_removes_every_sites_event_and_keeps_their_data() {
 		$this->require_multisite();
-		$sites = array( self::factory()->blog->create(), self::factory()->blog->create() );
+		$sites = array( $this->new_site(), $this->new_site() );
 		$items = array();
 		foreach ( $sites as $site ) {
 			$items[] = $this->on_site( $site, fn() => $this->scheduled_post( self::LATER ) );
